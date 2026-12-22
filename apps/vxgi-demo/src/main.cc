@@ -33,9 +33,9 @@ namespace fs = std::filesystem;
 
 class Controller : public SightseeingController {
  private:
-  const std::function<void(uint32_t, uint32_t)> &resize_;
+  const std::function<void(uint32_t, uint32_t)>& resize_;
 
-  void FramebufferSizeCallback(GLFWwindow *window, int width, int height) {
+  void FramebufferSizeCallback(GLFWwindow* window, int width, int height) {
     SightseeingController::FramebufferSizeCallback(window, width, height);
     resize_(width, height);
   }
@@ -43,12 +43,12 @@ class Controller : public SightseeingController {
  public:
   using ResizeFunc = std::function<void(uint32_t, uint32_t)>;
 
-  Controller(Camera *camera, const ResizeFunc &resize, uint32_t width,
-             uint32_t height, GLFWwindow *window)
+  Controller(Camera* camera, const ResizeFunc& resize, uint32_t width,
+             uint32_t height, GLFWwindow* window)
       : SightseeingController(camera, width, height, window), resize_(resize) {
     glfwSetFramebufferSizeCallback(
-        window, [](GLFWwindow *window, int width, int height) {
-          Controller *self = (Controller *)glfwGetWindowUserPointer(window);
+        window, [](GLFWwindow* window, int width, int height) {
+          Controller* self = (Controller*)glfwGetWindowUserPointer(window);
           self->FramebufferSizeCallback(window, width, height);
         });
   }
@@ -76,12 +76,12 @@ int enable_voxelization_visualization = 0;
 int mipmap_level = 0;
 bool revoxelization = false;
 
-GLFWwindow *window;
+GLFWwindow* window;
 
 void ImGuiInit() {
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
-  ImGuiIO &io = ImGui::GetIO();
+  ImGuiIO& io = ImGui::GetIO();
   io.DisplaySize.x = controller_ptr->width();
   io.DisplaySize.y = controller_ptr->height();
   ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -91,7 +91,7 @@ void ImGuiInit() {
   io.Fonts->Build();
 }
 
-void ReloadModel(const fs::path &path, float voxel_world_size,
+void ReloadModel(const fs::path& path, float voxel_world_size,
                  uint32_t voxel_resolution) {
   model_ptr.reset(new Model(path, true, true));
   multi_draw_indirect.reset(new MultiDrawIndirect());
@@ -116,7 +116,7 @@ void ReloadModel(const fs::path &path, float voxel_world_size,
 void ImGuiWindow() {
   // model
   static char buf[1 << 10] = {0};
-  const char *choices[] = {"off", "on"};
+  const char* choices[] = {"off", "on"};
   static float world_size = 20;
   static int32_t resolution = 256;
 
@@ -192,7 +192,7 @@ void Init(uint32_t width, uint32_t height) {
   equirectangular_map_ptr.reset(new EquirectangularMap(
       "resources/kloofendal_48d_partly_cloudy_puresky_4k.hdr", 2048));
 
-  ReloadModel("resources/sponza/sponza.gltf", 40, 256);
+  ReloadModel("resources/Sponza/glTF/Sponza.gltf", 40, 256);
   voxelization_visualization_ptr.reset(new vxgi::Visualization(width, height));
 
   controller_ptr = make_unique<Controller>(
@@ -302,11 +302,11 @@ void RenderLoop() {
   }
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
   try {
     Init(1920, 1080);
     RenderLoop();
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     fmt::print(stderr, "[error] {}\n", e.what());
     exit(1);
   }
