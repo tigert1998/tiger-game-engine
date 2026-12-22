@@ -13,12 +13,12 @@
 
 namespace fs = std::filesystem;
 
-Model::Model(const fs::path &path, bool flip_y, bool split_large_meshes)
+Model::Model(const fs::path& path, bool flip_y, bool split_large_meshes)
     : directory_path_(path.parent_path()), flip_y_(flip_y) {
   CompileShaders();
 
   fmt::print(stderr, "[info] loading model at: \"{}\"\n",
-             (const char *)path.u8string().data());
+             (const char*)path.u8string().data());
 
   uint32_t flags = aiProcess_GlobalScale | aiProcess_CalcTangentSpace |
                    aiProcess_Triangulate;
@@ -28,7 +28,7 @@ Model::Model(const fs::path &path, bool flip_y, bool split_large_meshes)
     importer_.SetPropertyInteger(AI_CONFIG_PP_SLM_TRIANGLE_LIMIT, 8192);
   }
 
-  scene_ = importer_.ReadFile((const char *)path.u8string().data(), flags);
+  scene_ = importer_.ReadFile((const char*)path.u8string().data(), flags);
   if (scene_ == nullptr) {
     fmt::print(stderr, "[error] scene_ == nullptr\n");
     exit(1);
@@ -44,7 +44,7 @@ Model::Model(const fs::path &path, bool flip_y, bool split_large_meshes)
   bone_matrices_.resize(bone_namer_.total());
 }
 
-void Model::SubmitToMultiDrawIndirect(MultiDrawIndirect *multi_draw_indirect,
+void Model::SubmitToMultiDrawIndirect(MultiDrawIndirect* multi_draw_indirect,
                                       uint32_t item_count) {
   multi_draw_indirect->ModelBeginSubmission(this, item_count,
                                             bone_matrices_.size());
@@ -57,7 +57,7 @@ void Model::SubmitToMultiDrawIndirect(MultiDrawIndirect *multi_draw_indirect,
 
 uint32_t Model::NumMeshes() const { return meshes_.size(); }
 
-Mesh *Model::mesh(uint32_t index) { return meshes_[index].get(); }
+Mesh* Model::mesh(uint32_t index) { return meshes_[index].get(); }
 
 Model::~Model() {}
 
@@ -67,7 +67,7 @@ double Model::AnimationDurationInSeconds(int animation_id) const {
   return animation->mDuration / animation->mTicksPerSecond;
 }
 
-void Model::RecursivelyInitNodes(aiNode *node, glm::mat4 parent_transform) {
+void Model::RecursivelyInitNodes(aiNode* node, glm::mat4 parent_transform) {
   auto node_transform = Mat4FromAimatrix4x4(node->mTransformation);
   auto transform = parent_transform * node_transform;
 
@@ -80,12 +80,12 @@ void Model::RecursivelyInitNodes(aiNode *node, glm::mat4 parent_transform) {
         meshes_[id].reset(new Mesh(directory_path_, mesh, scene_, &bone_namer_,
                                    &bone_offsets_, &textures_cache_, flip_y_,
                                    transform));
-      } catch (std::exception &e) {
+      } catch (std::exception& e) {
         fmt::print(
             stderr,
             "[error] not loading mesh \"{}\" because an exception is thrown: "
             "{}\n",
-            (const char *)ToU8string(mesh->mName).data(), e.what());
+            (const char*)ToU8string(mesh->mName).data(), e.what());
         exit(1);
       }
     }
@@ -96,7 +96,7 @@ void Model::RecursivelyInitNodes(aiNode *node, glm::mat4 parent_transform) {
   }
 }
 
-glm::mat4 Model::InterpolateTranslationMatrix(aiVectorKey *keys, uint32_t n,
+glm::mat4 Model::InterpolateTranslationMatrix(aiVectorKey* keys, uint32_t n,
                                               double ticks) {
   static auto mat4_from_aivector3d = [](aiVector3D vector) -> glm::mat4 {
     return glm::translate(glm::mat4(1),
@@ -111,7 +111,7 @@ glm::mat4 Model::InterpolateTranslationMatrix(aiVectorKey *keys, uint32_t n,
   aiVectorKey anchor;
   anchor.mTime = ticks;
   auto right_ptr = std::upper_bound(
-      keys, keys + n, anchor, [](const aiVectorKey &a, const aiVectorKey &b) {
+      keys, keys + n, anchor, [](const aiVectorKey& a, const aiVectorKey& b) {
         return a.mTime < b.mTime;
       });
   auto left_ptr = right_ptr - 1;
@@ -122,7 +122,7 @@ glm::mat4 Model::InterpolateTranslationMatrix(aiVectorKey *keys, uint32_t n,
                               right_ptr->mValue * factor);
 }
 
-glm::mat4 Model::InterpolateRotationMatrix(aiQuatKey *keys, uint32_t n,
+glm::mat4 Model::InterpolateRotationMatrix(aiQuatKey* keys, uint32_t n,
                                            double ticks) {
   static auto mat4_from_aiquaternion =
       [](aiQuaternion quaternion) -> glm::mat4 {
@@ -142,7 +142,7 @@ glm::mat4 Model::InterpolateRotationMatrix(aiQuatKey *keys, uint32_t n,
   anchor.mTime = ticks;
   auto right_ptr = std::upper_bound(
       keys, keys + n, anchor,
-      [](const aiQuatKey &a, const aiQuatKey &b) { return a.mTime < b.mTime; });
+      [](const aiQuatKey& a, const aiQuatKey& b) { return a.mTime < b.mTime; });
   auto left_ptr = right_ptr - 1;
 
   double factor =
@@ -152,7 +152,7 @@ glm::mat4 Model::InterpolateRotationMatrix(aiQuatKey *keys, uint32_t n,
   return mat4_from_aiquaternion(out);
 }
 
-glm::mat4 Model::InterpolateScalingMatrix(aiVectorKey *keys, uint32_t n,
+glm::mat4 Model::InterpolateScalingMatrix(aiVectorKey* keys, uint32_t n,
                                           double ticks) {
   static auto mat4_from_aivector3d = [](aiVector3D vector) -> glm::mat4 {
     return glm::scale(glm::mat4(1), glm::vec3(vector.x, vector.y, vector.z));
@@ -166,7 +166,7 @@ glm::mat4 Model::InterpolateScalingMatrix(aiVectorKey *keys, uint32_t n,
   aiVectorKey anchor;
   anchor.mTime = ticks;
   auto right_ptr = std::upper_bound(
-      keys, keys + n, anchor, [](const aiVectorKey &a, const aiVectorKey &b) {
+      keys, keys + n, anchor, [](const aiVectorKey& a, const aiVectorKey& b) {
         return a.mTime < b.mTime;
       });
   auto left_ptr = right_ptr - 1;
@@ -179,7 +179,7 @@ glm::mat4 Model::InterpolateScalingMatrix(aiVectorKey *keys, uint32_t n,
 
 int Model::NumAnimations() const { return scene_->mNumAnimations; }
 
-void Model::RecursivelyUpdateBoneMatrices(int animation_id, aiNode *node,
+void Model::RecursivelyUpdateBoneMatrices(int animation_id, aiNode* node,
                                           glm::mat4 transform, double ticks) {
   std::string node_name = node->mName.C_Str();
   auto animation = scene_->mAnimations[animation_id];
