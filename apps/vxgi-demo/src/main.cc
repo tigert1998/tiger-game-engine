@@ -177,13 +177,13 @@ void Init(uint32_t width, uint32_t height) {
       std::unique_ptr<SMAA>(new SMAA("./third_party/smaa", width, height)));
 
   camera_ptr = make_unique<Camera>(
-      vec3(7, 9, 0), static_cast<double>(width) / height,
+      vec3(5, 1, -1), static_cast<double>(width) / height,
       -glm::pi<double>() / 2, 0, glm::radians(60.f), 0.1, 100);
-  camera_ptr->set_front(-camera_ptr->position());
+  camera_ptr->set_front(vec3(-1, 0, 0));
 
   light_sources_ptr = make_unique<LightSources>();
   light_sources_ptr->AddDirectional(make_unique<DirectionalLight>(
-      vec3(0, -1, 0), vec3(50), camera_ptr.get()));
+      vec3(0, -1, -0.2), vec3(50), camera_ptr.get()));
   light_sources_ptr->GetDirectional(0)->set_shadow(
       std::unique_ptr<DirectionalShadow>(new DirectionalShadow(
           vec3(0, -1, 0), 2048, 2048, AABB(glm::vec3(-20), glm::vec3(20)),
