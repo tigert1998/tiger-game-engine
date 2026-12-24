@@ -106,26 +106,23 @@ vec3 VXGI(
 
     {
         vec3 lightDirection = normalize(reflect(-viewDirection, normal));
-        vec3 halfway = normalize(viewDirection + lightDirection);
 
         vec3 f0 = mix(vec3(0.04), albedo, metallic);
 
-        // Cook-Torrance BRDF
-        float NDF = DistributionGGX(normal, halfway, roughness);
-        float G = GeometrySmith(normal, viewDirection, lightDirection, roughness);
-        vec3 F = FresnelSchlick(halfway, viewDirection, f0);
-
-        float nDotL = max(dot(normal, lightDirection), 0.0);
-        float nDotV = max(dot(normal, viewDirection), 0.0);
-        vec3 numerator = NDF * G * F;
-        float denominator = 4.0 * nDotV * nDotL + 1e-6;
-        vec3 specular = numerator / denominator;
+        // Cone tracing already integrates the incoming radiance over a cone.
+        // Multiplying it by the Cook-Torrance NDF again would double count the
+        // specular lobe and make low-roughness dielectrics (like foliage)
+        // explode into metallic-looking highlights. Only apply the Fresnel
+        // term (and the visibility term) here.
+        vec3 F = FresnelSchlickRoughness(normal, viewDirection, f0, roughness);
+        float visibility = GeometrySmithIBL(
+            normal, viewDirection, lightDirection, roughness);
 
         indirectSpecular = ConeTracing(
             position, TBN[2], lightDirection, config.specularAperture,
             config.stepSize, config.specularOffset, config.specularMaxT,
             config.voxelResolution, config.worldSize, config.radianceMap
-        ).rgb * specular * nDotL;
+        ).rgb * F * visibility;
     }
 
     vec3 color = vec3(0);

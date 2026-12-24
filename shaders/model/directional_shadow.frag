@@ -34,13 +34,19 @@ void main() {
     // add bias in the shadow mapping generation stage:
     // According to Arccch's comment in https://learnopengl.com/Advanced-Lighting/Shadows/Shadow-Mapping
     DirectionalShadow directionalShadow = directionalLights[uLightIndex].shadow;
-    float bias = clamp(
+    // World-space bias (meters), converted to depth units via the actual
+    // shadow ortho z span. The third row of the cascade transformation
+    // matrix is the gradient of depth w.r.t. world position; for this ortho
+    // projection its length is exactly 1 / z_span, so the span can be
+    // recovered from the matrix that is already shared with the shader.
+    // (All cascades share the same z range, so matrix 0 works for every
+    // cascade pass.)
+    float worldBias = clamp(
         0.05 * (1.0 - dot(normalize(vOut.TBN[2]), normalize(-directionalShadow.dir))),
         0.005, 0.1
     );
-    if (gl_Layer < NUM_MOVING_CASCADES) {
-        const float biasModifier = 0.5;
-        bias *= 1 / (directionalShadow.cascadePlaneDistances[gl_Layer * 2 + 1] * biasModifier);
-    }
+    mat4 m0 = directionalShadow.transformationMatrices[0];
+    float depthPerMeter = max(length(vec3(m0[0].z, m0[1].z, m0[2].z)), 1e-6);
+    float bias = worldBias * depthPerMeter;
     gl_FragDepth = gl_FragCoord.z + (gl_FrontFacing ? bias : 0);
 }

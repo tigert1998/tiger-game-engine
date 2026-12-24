@@ -6,12 +6,12 @@
 #include "utils.h"
 
 void FrameBufferObject::AttachTexture(uint32_t attachment,
-                                      const Texture &texture) {
+                                      const Texture& texture) {
   glFramebufferTexture(GL_FRAMEBUFFER, attachment, texture.id(), 0);
 }
 
 void FrameBufferObject::AttachColorTextures(
-    std::vector<Texture> &color_textures) {
+    std::vector<Texture>& color_textures) {
   if (color_textures.size() >= 1) {
     color_textures_ = color_textures;
 
@@ -26,8 +26,8 @@ void FrameBufferObject::AttachColorTextures(
   }
 }
 
-FrameBufferObject::FrameBufferObject(std::vector<Texture> &color_textures,
-                                     Texture &depth_texture) {
+FrameBufferObject::FrameBufferObject(std::vector<Texture>& color_textures,
+                                     Texture& depth_texture) {
   glGenFramebuffers(1, &id_);
   glBindFramebuffer(GL_FRAMEBUFFER, id_);
 
@@ -46,7 +46,7 @@ FrameBufferObject::FrameBufferObject(std::vector<Texture> &color_textures,
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-FrameBufferObject::FrameBufferObject(std::vector<Texture> &color_textures) {
+FrameBufferObject::FrameBufferObject(std::vector<Texture>& color_textures) {
   glGenFramebuffers(1, &id_);
   glBindFramebuffer(GL_FRAMEBUFFER, id_);
 
@@ -74,7 +74,7 @@ void FrameBufferObject::SwitchAttachmentLevelAndLayer(bool is_color_attachment,
                                                       uint32_t layer) {
   uint32_t attachment =
       is_color_attachment ? GL_COLOR_ATTACHMENT0 + index : GL_DEPTH_ATTACHMENT;
-  const Texture &texture =
+  const Texture& texture =
       is_color_attachment ? color_textures_[index] : depth_texture();
   glFramebufferTextureLayer(GL_FRAMEBUFFER, attachment, texture.id(), level,
                             layer);

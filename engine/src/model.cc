@@ -245,15 +245,10 @@ void Model::CompileShaders() {
     kOITShader.reset(new Shader("model/model.vert", "model/oit.frag", defines));
     kDeferredShadingShader.reset(
         new Shader("model/model.vert", "model/deferred_shading.frag", defines));
+    kDirectionalShadowShader.reset(new Shader(
+        "model/model.vert", "model/directional_shadow.frag", defines));
 
     defines["USE_GEOM_SHADER"] = std::any(true);
-    kDirectionalShadowShader.reset(new Shader(
-        {
-            {GL_VERTEX_SHADER, "model/model.vert"},
-            {GL_GEOMETRY_SHADER, "model/directional_shadow.geom"},
-            {GL_FRAGMENT_SHADER, "model/directional_shadow.frag"},
-        },
-        defines));
     kOmnidirectionalShadowShader.reset(new Shader(
         {
             {GL_VERTEX_SHADER, "model/model.vert"},
