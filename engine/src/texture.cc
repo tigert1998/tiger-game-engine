@@ -21,9 +21,9 @@ Texture Texture::Reference() const {
   return texture;
 }
 
-void Texture::Load2DTextureFromPath(const fs::path &path, uint32_t wrap,
+void Texture::Load2DTextureFromPath(const fs::path& path, uint32_t wrap,
                                     uint32_t min_filter, uint32_t mag_filter,
-                                    const std::vector<float> &border_color,
+                                    const std::vector<float>& border_color,
                                     bool mipmap, bool flip_y, bool srgb) {
   target_ = GL_TEXTURE_2D;
 
@@ -69,7 +69,7 @@ void Texture::Load2DTextureFromPath(const fs::path &path, uint32_t wrap,
   } else if (ext == ".hdr") {
     stbi_set_flip_vertically_on_load(flip_y);
     int32_t width, height, comp;
-    float *image = stbi_loadf(path.string().c_str(), &width, &height, &comp, 0);
+    float* image = stbi_loadf(path.string().c_str(), &width, &height, &comp, 0);
     if (image == nullptr) throw LoadPictureError(path, "");
 
     if (srgb) {
@@ -86,7 +86,7 @@ void Texture::Load2DTextureFromPath(const fs::path &path, uint32_t wrap,
   } else {
     stbi_set_flip_vertically_on_load(flip_y);
     int32_t width, height, comp;
-    uint8_t *image =
+    uint8_t* image =
         stbi_load(path.string().c_str(), &width, &height, &comp, 0);
     if (image == nullptr) throw LoadPictureError(path, "");
 
@@ -129,10 +129,10 @@ void Texture::Load2DTextureFromPath(const fs::path &path, uint32_t wrap,
   glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-void Texture::LoadCubeMapTextureFromPath(const fs::path &path, uint32_t wrap,
+void Texture::LoadCubeMapTextureFromPath(const fs::path& path, uint32_t wrap,
                                          uint32_t min_filter,
                                          uint32_t mag_filter,
-                                         const std::vector<float> &border_color,
+                                         const std::vector<float>& border_color,
                                          bool mipmap, bool flip_y, bool srgb) {
   if (flip_y) {
     fmt::print(stderr, "[error] CubeMap does not support flipping\n");
@@ -155,14 +155,14 @@ void Texture::LoadCubeMapTextureFromPath(const fs::path &path, uint32_t wrap,
   std::map<std::string, uint32_t> exists;
   for (auto kv : kTypes) exists[kv.first] = 0;
 
-  for (const auto &entry : fs::directory_iterator(path)) {
+  for (const auto& entry : fs::directory_iterator(path)) {
     std::string stem = entry.path().stem().string();
     if (exists.count(stem) && exists[stem] == 0) {
       int w, h, comp;
       // Cubemap follows RenderMan's convention:
       // https://stackoverflow.com/questions/11685608/convention-of-faces-in-opengl-cubemapping/
       stbi_set_flip_vertically_on_load(false);
-      uint8_t *image =
+      uint8_t* image =
           SOIL_load_image(entry.path().string().c_str(), &w, &h, &comp, 0);
       if (image == nullptr) throw LoadPictureError(entry.path(), "");
 
@@ -204,8 +204,8 @@ void Texture::LoadCubeMapTextureFromPath(const fs::path &path, uint32_t wrap,
   }
 }
 
-Texture::Texture(const fs::path &path, uint32_t wrap, uint32_t min_filter,
-                 uint32_t mag_filter, const std::vector<float> &border_color,
+Texture::Texture(const fs::path& path, uint32_t wrap, uint32_t min_filter,
+                 uint32_t mag_filter, const std::vector<float>& border_color,
                  bool mipmap, bool flip_y, bool srgb) {
   has_ownership_ = true;
   if (fs::is_directory(fs::path(path))) {
@@ -217,10 +217,10 @@ Texture::Texture(const fs::path &path, uint32_t wrap, uint32_t min_filter,
   }
 }
 
-Texture Texture::LoadFromFS(std::map<fs::path, Texture> *textures_cache,
-                            const fs::path &path, uint32_t wrap,
+Texture Texture::LoadFromFS(std::map<fs::path, Texture>* textures_cache,
+                            const fs::path& path, uint32_t wrap,
                             uint32_t min_filter, uint32_t mag_filter,
-                            const std::vector<float> &border_color, bool mipmap,
+                            const std::vector<float>& border_color, bool mipmap,
                             bool flip_y, bool srgb) {
   if (textures_cache != nullptr && textures_cache->count(path))
     return textures_cache->at(path);
@@ -231,10 +231,10 @@ Texture Texture::LoadFromFS(std::map<fs::path, Texture> *textures_cache,
   return texture;
 }
 
-Texture::Texture(void *data, uint32_t width, uint32_t height,
+Texture::Texture(void* data, uint32_t width, uint32_t height,
                  uint32_t internal_format, uint32_t format, uint32_t type,
                  uint32_t wrap, uint32_t min_filter, uint32_t mag_filter,
-                 const std::vector<float> &border_color, bool mipmap) {
+                 const std::vector<float>& border_color, bool mipmap) {
   has_ownership_ = true;
   target_ = GL_TEXTURE_2D;
 
@@ -261,10 +261,10 @@ Texture::Texture(void *data, uint32_t width, uint32_t height,
   glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-Texture::Texture(void *data, uint32_t target, uint32_t width, uint32_t height,
+Texture::Texture(void* data, uint32_t target, uint32_t width, uint32_t height,
                  uint32_t depth, uint32_t internal_format, uint32_t format,
                  uint32_t type, uint32_t wrap, uint32_t min_filter,
-                 uint32_t mag_filter, const std::vector<float> &border_color,
+                 uint32_t mag_filter, const std::vector<float>& border_color,
                  bool mipmap) {
   has_ownership_ = true;
   if (target != GL_TEXTURE_3D && target != GL_TEXTURE_2D_ARRAY) {
@@ -299,12 +299,12 @@ Texture::Texture(void *data, uint32_t target, uint32_t width, uint32_t height,
   glBindTexture(target, 0);
 }
 
-Texture::Texture(const std::vector<void *> &data, uint32_t width,
+Texture::Texture(const std::vector<void*>& data, uint32_t width,
                  uint32_t height, uint32_t internal_format, uint32_t format,
                  uint32_t type, uint32_t wrap, uint32_t min_filter,
-                 uint32_t mag_filter, const std::vector<float> &border_color,
+                 uint32_t mag_filter, const std::vector<float>& border_color,
                  bool mipmap) {
-  std::vector<void *> data_copyed = data;
+  std::vector<void*> data_copyed = data;
   if (data_copyed.size() == 0) data_copyed.resize(6, nullptr);
 
   has_ownership_ = true;

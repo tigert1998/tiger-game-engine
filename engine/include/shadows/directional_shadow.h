@@ -17,13 +17,13 @@ class DirectionalShadow : public Shadow {
 
  private:
   static constexpr float ENLARGE_FACTOR = 1.5f;
+  static constexpr float kShadowEyeMargin = 10.0f;
 
   glm::vec3 direction_;
   uint32_t fbo_width_, fbo_height_;
   std::unique_ptr<FrameBufferObject> fbo_;
-  glm::vec2 max_viewport_size_;
   std::optional<AABB> global_cascade_aabb_;
-  const Camera *camera_;
+  const Camera* camera_;
   bool update_flag_;
 
   struct Cascade {
@@ -33,8 +33,6 @@ class DirectionalShadow : public Shadow {
     AABB ortho_param;
     OBB obb;
     bool requires_update;
-    glm::vec4 viewport;
-    glm::vec2 scale_factor;
   };
 
   mutable Cascade cascades_[NUM_CASCADES];
@@ -42,17 +40,13 @@ class DirectionalShadow : public Shadow {
   std::pair<float, float> cascade_plane_distances(uint32_t index) const;
   bool ShouldUsePreviousFrame(
       uint32_t index,
-      const std::vector<glm::vec3> &current_frame_frustum_corners) const;
+      const std::vector<glm::vec3>& current_frame_frustum_corners) const;
   glm::mat4 view_matrix(
-      const std::vector<glm::vec3> &current_frame_frustum_corners) const;
-  AABB ortho_param(const std::vector<glm::vec3> &current_frame_frustum_corners,
+      const std::vector<glm::vec3>& current_frame_frustum_corners) const;
+  AABB ortho_param(const std::vector<glm::vec3>& current_frame_frustum_corners,
                    glm::mat4 view_matrix) const;
   glm::mat4 projection_matrix(AABB ortho_param) const;
-  OBB obb(const std::vector<glm::vec3> &current_frame_frustum_corners) const;
-  std::pair<glm::vec4, glm::vec2> viewport(
-      const std::vector<glm::vec3> &current_frame_frustum_corners,
-      const AABB &camera_ortho_param,
-      glm::mat4 camera_frustum_view_matrix) const;
+  OBB obb(const std::vector<glm::vec3>& current_frame_frustum_corners) const;
   void InvalidatePreviousCascades();
 
   void UpdateCascades() const;
@@ -61,12 +55,12 @@ class DirectionalShadow : public Shadow {
   explicit DirectionalShadow(glm::vec3 direction, uint32_t fbo_width,
                              uint32_t fbo_height,
                              std::optional<AABB> global_cascade_aabb,
-                             const Camera *camera);
+                             const Camera* camera);
   inline ~DirectionalShadow() {}
 
   inline glm::vec3 direction() { return direction_; }
   void set_direction(glm::vec3 direction);
-  void set_camera(Camera *camera);
+  void set_camera(Camera* camera);
   bool enable_global_cascade() const;
   uint32_t num_cascades_in_use() const;
 
@@ -82,11 +76,18 @@ class DirectionalShadow : public Shadow {
 
   DirectionalShadowGLSL directional_shadow_glsl() const;
 
+  // Renders cascade `cascade` of the shadow map: attaches the cascade's
+  // layer to the shadow FBO, clears it, sets the full-map viewport and
+  // uploads this cascade's view/projection matrices to `shader`. The caller
+  // then issues its draw calls; they rasterize with exactly the matrices the
+  // lookup shader will use, by construction.
+  void BeginCascade(uint32_t cascade, Shader* shader);
+
   void Visualize() const override;
   void Bind() override;
   void Unbind() override;
   void Clear() override;
-  void Set(Shader *shader) override;
+  void Set(Shader* shader) override;
 
   // set this flag when the scene changes
   void set_requires_update();

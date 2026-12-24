@@ -15,7 +15,7 @@ uint32_t DirectionalShadow::num_cascades_in_use() const {
 DirectionalShadow::DirectionalShadow(glm::vec3 direction, uint32_t fbo_width,
                                      uint32_t fbo_height,
                                      std::optional<AABB> global_cascade_aabb,
-                                     const Camera *camera)
+                                     const Camera* camera)
     : fbo_width_(fbo_width),
       fbo_height_(fbo_height),
       global_cascade_aabb_(global_cascade_aabb),
@@ -30,8 +30,6 @@ DirectionalShadow::DirectionalShadow(glm::vec3 direction, uint32_t fbo_width,
 
   direction_ = glm::vec3(0);
   set_direction(direction);
-
-  glGetFloatv(GL_MAX_VIEWPORT_DIMS, &max_viewport_size_.x);
 }
 
 void DirectionalShadow::InvalidatePreviousCascades() {
@@ -52,7 +50,7 @@ void DirectionalShadow::set_direction(glm::vec3 direction) {
   direction_ = direction;
 }
 
-void DirectionalShadow::set_camera(Camera *camera) {
+void DirectionalShadow::set_camera(Camera* camera) {
   InvalidatePreviousCascades();
   camera_ = camera;
 
@@ -69,7 +67,7 @@ std::pair<float, float> DirectionalShadow::cascade_plane_distances(
 
 bool DirectionalShadow::ShouldUsePreviousFrame(
     uint32_t index,
-    const std::vector<glm::vec3> &current_frame_frustum_corners) const {
+    const std::vector<glm::vec3>& current_frame_frustum_corners) const {
   float min_x = std::numeric_limits<float>::max();
   float max_x = std::numeric_limits<float>::lowest();
   float min_y = std::numeric_limits<float>::max();
@@ -96,7 +94,7 @@ bool DirectionalShadow::ShouldUsePreviousFrame(
 }
 
 glm::mat4 DirectionalShadow::view_matrix(
-    const std::vector<glm::vec3> &current_frame_frustum_corners) const {
+    const std::vector<glm::vec3>& current_frame_frustum_corners) const {
   auto up = glm::vec3(0, 1, 0);
   if (std::abs(std::abs(glm::dot(up, glm::normalize(direction_))) - 1) <
       1e-8f) {
@@ -107,11 +105,24 @@ glm::mat4 DirectionalShadow::view_matrix(
     center += corner;
   }
   center /= current_frame_frustum_corners.size();
-  return glm::lookAt(center - direction_, center, up);
+
+  glm::vec3 dir = glm::normalize(direction_);
+  float extent = 0;
+  for (auto corner : current_frame_frustum_corners) {
+    extent = glm::max(extent, glm::abs(glm::dot(corner - center, dir)));
+  }
+  if (global_cascade_aabb_.has_value()) {
+    for (auto corner : global_cascade_aabb_->corners()) {
+      extent = glm::max(extent, glm::abs(glm::dot(corner - center, dir)));
+    }
+  }
+  float eye_distance = extent + kShadowEyeMargin;
+
+  return glm::lookAt(center - dir * eye_distance, center, up);
 }
 
 AABB DirectionalShadow::ortho_param(
-    const std::vector<glm::vec3> &current_frame_frustum_corners,
+    const std::vector<glm::vec3>& current_frame_frustum_corners,
     glm::mat4 view_matrix) const {
   float min_x = std::numeric_limits<float>::max();
   float max_x = std::numeric_limits<float>::lowest();
@@ -147,12 +158,12 @@ AABB DirectionalShadow::ortho_param(
 
 glm::mat4 DirectionalShadow::projection_matrix(AABB ortho_param) const {
   AABB aabb = ortho_param;
-  return glm::ortho(aabb.min.x, aabb.max.x, aabb.min.y, aabb.max.y, aabb.min.z,
-                    aabb.max.z);
+  return glm::ortho(aabb.min.x, aabb.max.x, aabb.min.y, aabb.max.y, -aabb.max.z,
+                    -aabb.min.z);
 }
 
 OBB DirectionalShadow::obb(
-    const std::vector<glm::vec3> &current_frame_frustum_corners) const {
+    const std::vector<glm::vec3>& current_frame_frustum_corners) const {
   glm::mat4 v = view_matrix(current_frame_frustum_corners);
   AABB aabb = ortho_param(current_frame_frustum_corners, v);
 
@@ -215,37 +226,7 @@ void DirectionalShadow::UpdateCascades() const {
     cascades_[i].projection_matrix =
         projection_matrix(cascades_[i].ortho_param);
     cascades_[i].obb = obb(corners);
-    auto [viewport, scale_factor] =
-        this->viewport(corners, camera_ortho_param, camera_frustum_view_matrix);
-    cascades_[i].viewport = viewport;
-    cascades_[i].scale_factor = scale_factor;
   }
-}
-
-std::pair<glm::vec4, glm::vec2> DirectionalShadow::viewport(
-    const std::vector<glm::vec3> &current_frame_frustum_corners,
-    const AABB &camera_ortho_param,
-    glm::mat4 camera_frustum_view_matrix) const {
-  AABB ortho_param = this->ortho_param(current_frame_frustum_corners,
-                                       camera_frustum_view_matrix);
-  glm::vec2 cascade_size = glm::vec2(ortho_param.max.x - ortho_param.min.x,
-                                     ortho_param.max.y - ortho_param.min.y);
-  glm::vec2 camera_size =
-      glm::vec2(camera_ortho_param.max.x - camera_ortho_param.min.x,
-                camera_ortho_param.max.y - camera_ortho_param.min.y);
-  glm::vec2 ratio = glm::vec2(fbo_width_, fbo_height_) / cascade_size;
-  glm::vec2 camera_size_pixels = camera_size * ratio;
-  glm::vec2 cascade_offset =
-      glm::vec2(ortho_param.min.x - camera_ortho_param.min.x,
-                ortho_param.min.y - camera_ortho_param.min.y);
-  glm::vec2 cascade_offset_pixels = cascade_offset * ratio;
-
-  glm::vec2 scale_factor =
-      glm::min(glm::vec2(1), max_viewport_size_ / camera_size_pixels);
-
-  glm::vec4 viewport = glm::vec4(-cascade_offset_pixels * scale_factor,
-                                 camera_size_pixels * scale_factor);
-  return {viewport, scale_factor};
 }
 
 std::vector<OBB> DirectionalShadow::cascade_obbs() const {
@@ -271,10 +252,8 @@ DirectionalShadow::directional_shadow_glsl() const {
           cascades_[i].cascade_plane_distances[1];
     }
     ret.transformation_matrices[i] =
-        glm::translate(glm::mat4(1),
-                       glm::vec3(0.5f * cascades_[i].scale_factor, 0.5f)) *
-        glm::scale(glm::mat4(1),
-                   glm::vec3(0.5f * cascades_[i].scale_factor, 0.5f)) *
+        glm::translate(glm::mat4(1), glm::vec3(0.5f)) *
+        glm::scale(glm::mat4(1), glm::vec3(0.5f)) *
         cascades_[i].projection_matrix * cascades_[i].view_matrix;
     ret.requires_update[i] = cascades_[i].requires_update;
   }
@@ -289,14 +268,23 @@ void DirectionalShadow::Visualize() const {
 void DirectionalShadow::Bind() {
   fbo_->Bind();
   UpdateCascades();
-  for (int i = 0; i < NUM_CASCADES; i++) {
-    glViewportIndexedfv(i, &cascades_[i].viewport.x);
-  }
 }
 
 void DirectionalShadow::Unbind() {
   fbo_->Unbind();
   update_flag_ = false;
+}
+
+void DirectionalShadow::BeginCascade(uint32_t cascade, Shader* shader) {
+  const float one = 1;
+  glClearTexSubImage(fbo_->depth_texture().id(), 0, 0, 0, cascade, fbo_width_,
+                     fbo_height_, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &one);
+  glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                            fbo_->depth_texture().id(), 0, cascade);
+  glViewport(0, 0, fbo_width_, fbo_height_);
+  shader->SetUniform<glm::mat4>("uViewMatrix", cascades_[cascade].view_matrix);
+  shader->SetUniform<glm::mat4>("uProjectionMatrix",
+                                cascades_[cascade].projection_matrix);
 }
 
 void DirectionalShadow::Clear() {
@@ -309,17 +297,7 @@ void DirectionalShadow::Clear() {
   }
 }
 
-void DirectionalShadow::Set(Shader *shader) {
-  auto camera_frustum_corners =
-      camera_->frustum_corners(camera_->z_near(), camera_->z_far());
-  glm::mat4 camera_frustum_view_matrix =
-      this->view_matrix(camera_frustum_corners);
-  AABB camera_ortho_param =
-      ortho_param(camera_frustum_corners, camera_frustum_view_matrix);
-  glm::mat4 camera_frustum_projection_matrix =
-      this->projection_matrix(camera_ortho_param);
-
-  shader->SetUniform<glm::mat4>("uViewMatrix", camera_frustum_view_matrix);
-  shader->SetUniform<glm::mat4>("uProjectionMatrix",
-                                camera_frustum_projection_matrix);
+void DirectionalShadow::Set(Shader* shader) {
+  // Cascades are rendered one at a time via BeginCascade(); nothing to do
+  // for the whole shadow at once.
 }

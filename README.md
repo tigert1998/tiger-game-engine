@@ -2,7 +2,7 @@
 
 ## Build
 
-Tiger game engine relies on PhysX5 as the physics engine.
+Tiger game engine relies on [PhysX5](https://github.com/NVIDIA-Omniverse/PhysX) as the physics engine.
 Since PhysX5 is hard to be integrated as a submodule, you need to manually download and build it.
 Pass PhysX5 path to CMake to build tiger game engine.
 
@@ -14,7 +14,6 @@ cd build
 cmake \
     -DCMAKE_BUILD_TYPE=Release \
     -DPHYSX5=${PHYSX5_PATH} \
-    -DPHYSX5_PLATFORM=${PHYSX5_PLATFORM} \
     ..
 ```
 

@@ -11,8 +11,8 @@
 #include "utils.h"
 
 GPUDrivenWorkloadGeneration::GPUDrivenWorkloadGeneration(
-    const FixedArrays &fixed_arrays, const DynamicBuffers &dynamic_buffers,
-    const Constants &constants)
+    const FixedArrays& fixed_arrays, const DynamicBuffers& dynamic_buffers,
+    const Constants& constants)
     : dynamic_buffers_(dynamic_buffers), constants_(constants) {
   if (constants.num_commands > 1024 * 1024) {
     fmt::print(
@@ -45,7 +45,7 @@ void GPUDrivenWorkloadGeneration::CompileShaders() {
 }
 
 void GPUDrivenWorkloadGeneration::AllocateBuffers(
-    const FixedArrays &fixed_arrays) {
+    const FixedArrays& fixed_arrays) {
   // constant buffers
   aabbs_ssbo_.reset(new OGLBuffer(GL_SHADER_STORAGE_BUFFER, *fixed_arrays.aabbs,
                                   GL_STATIC_DRAW, 0));
@@ -182,10 +182,10 @@ std::vector<AABB> MultiDrawIndirect::debug_instance_aabbs() const {
 }
 
 void MultiDrawIndirect::CheckRenderTargetParameter(
-    const std::vector<RenderTargetParameter> &render_target_params) {
+    const std::vector<RenderTargetParameter>& render_target_params) {
   const std::string all_models_must_present_error_message =
       "all models must be present in the parameters";
-  for (const auto &param : render_target_params) {
+  for (const auto& param : render_target_params) {
     if (model_to_item_count_.count(param.model) == 0) {
       fmt::print(stderr, "[error] {}\n", all_models_must_present_error_message);
       exit(1);
@@ -202,10 +202,10 @@ void MultiDrawIndirect::CheckRenderTargetParameter(
 }
 
 void MultiDrawIndirect::UpdateBuffers(
-    const std::vector<RenderTargetParameter> &render_target_params) {
-  for (const auto &param : render_target_params) {
+    const std::vector<RenderTargetParameter>& render_target_params) {
+  for (const auto& param : render_target_params) {
     for (int item_idx = 0; item_idx < param.items.size(); item_idx++) {
-      const auto &item = param.items[item_idx];
+      const auto& item = param.items[item_idx];
       bool item_is_animated = 0 <= item.animation_id &&
                               item.animation_id < param.model->NumAnimations();
 
@@ -265,8 +265,8 @@ void MultiDrawIndirect::BindBuffers() {
 }
 
 void MultiDrawIndirect::DrawDepthForShadow(
-    LightSources *light_sources, int32_t directional_index, int32_t point_index,
-    const std::vector<RenderTargetParameter> &render_target_params) {
+    LightSources* light_sources, int32_t directional_index, int32_t point_index,
+    const std::vector<RenderTargetParameter>& render_target_params) {
   CheckRenderTargetParameter(render_target_params);
   UpdateBuffers(render_target_params);
 
@@ -289,7 +289,13 @@ void MultiDrawIndirect::DrawDepthForShadow(
     Model::kDirectionalShadowShader->SetUniform<uint32_t>("uLightIndex",
                                                           directional_index);
     auto shadow = light_sources->GetDirectional(directional_index)->shadow();
-    shadow->Set(Model::kDirectionalShadowShader.get());
+    auto shadow_glsl = shadow->directional_shadow_glsl();
+    for (uint32_t i = 0; i < shadow->num_cascades_in_use(); i++) {
+      if (!shadow_glsl.requires_update[i]) continue;
+      shadow->BeginCascade(i, Model::kDirectionalShadowShader.get());
+      glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, nullptr,
+                                  commands_.size(), 0);
+    }
   } else if (point_index >= 0) {
     Model::kOmnidirectionalShadowShader->Use();
     light_sources->Set(Model::kOmnidirectionalShadowShader.get());
@@ -297,23 +303,22 @@ void MultiDrawIndirect::DrawDepthForShadow(
                                                               point_index);
     auto shadow = light_sources->GetPoint(point_index)->shadow();
     shadow->Set(Model::kOmnidirectionalShadowShader.get());
+    glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, nullptr,
+                                commands_.size(), 0);
   }
-
-  glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, nullptr,
-                              commands_.size(), 0);
   glBindVertexArray(0);
   glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
 }
 
 void MultiDrawIndirect::Draw(
-    Camera *camera, LightSources *light_sources, OITRenderQuad *oit_render_quad,
-    bool deferred_shading, vxgi::Voxelization *voxelization,
+    Camera* camera, LightSources* light_sources, OITRenderQuad* oit_render_quad,
+    bool deferred_shading, vxgi::Voxelization* voxelization,
     bool default_shading, bool force_pbr,
-    const std::vector<RenderTargetParameter> &render_target_params) {
+    const std::vector<RenderTargetParameter>& render_target_params) {
   CheckRenderTargetParameter(render_target_params);
   UpdateBuffers(render_target_params);
 
-  Shader *shader = nullptr;
+  Shader* shader = nullptr;
   if (oit_render_quad != nullptr) {
     shader = Model::kOITShader.get();
   } else if (deferred_shading) {
@@ -371,7 +376,7 @@ void MultiDrawIndirect::PrepareForDraw() {
   glCreateBuffers(1, &commands_buffer_);
   glNamedBufferStorage(commands_buffer_,
                        sizeof(DrawElementsIndirectCommand) * commands_.size(),
-                       (const void *)commands_.data(), GL_DYNAMIC_STORAGE_BIT);
+                       (const void*)commands_.data(), GL_DYNAMIC_STORAGE_BIT);
 
   // vao
   glGenVertexArrays(1, &vao_);
@@ -390,30 +395,30 @@ void MultiDrawIndirect::PrepareForDraw() {
 
   glEnableVertexAttribArray(0);
   glVertexAttribPointer(0, 3, GL_FLOAT, false, sizeof(VertexWithBones),
-                        (void *)offsetof(VertexWithBones, position));
+                        (void*)offsetof(VertexWithBones, position));
   glEnableVertexAttribArray(1);
   glVertexAttribPointer(1, 2, GL_FLOAT, false, sizeof(VertexWithBones),
-                        (void *)offsetof(VertexWithBones, tex_coord));
+                        (void*)offsetof(VertexWithBones, tex_coord));
   glEnableVertexAttribArray(2);
   glVertexAttribPointer(2, 3, GL_FLOAT, false, sizeof(VertexWithBones),
-                        (void *)offsetof(VertexWithBones, normal));
+                        (void*)offsetof(VertexWithBones, normal));
   glEnableVertexAttribArray(3);
   glVertexAttribPointer(3, 3, GL_FLOAT, false, sizeof(VertexWithBones),
-                        (void *)offsetof(VertexWithBones, tangent));
+                        (void*)offsetof(VertexWithBones, tangent));
 
   for (int i = 0; i < kMaxBonesPerVertex / 4; i++) {
     int location = 4 + i;
     glEnableVertexAttribArray(location);
     glVertexAttribIPointer(
         location, 4, GL_INT, sizeof(VertexWithBones),
-        (void *)(offsetof(VertexWithBones, bone_ids) + i * 4 * sizeof(int)));
+        (void*)(offsetof(VertexWithBones, bone_ids) + i * 4 * sizeof(int)));
   }
   for (int i = 0; i < kMaxBonesPerVertex / 4; i++) {
     int location = 4 + kMaxBonesPerVertex / 4 + i;
     glEnableVertexAttribArray(location);
     glVertexAttribPointer(location, 4, GL_FLOAT, false, sizeof(VertexWithBones),
-                          (void *)(offsetof(VertexWithBones, bone_weights) +
-                                   i * 4 * sizeof(float)));
+                          (void*)(offsetof(VertexWithBones, bone_weights) +
+                                  i * 4 * sizeof(float)));
   }
 
   glBindVertexArray(0);
@@ -505,10 +510,10 @@ void MultiDrawIndirect::PrepareForDraw() {
 }
 
 void MultiDrawIndirect::Receive(
-    const std::vector<VertexWithBones> &vertices,
-    const std::vector<std::vector<uint32_t>> &indices,
-    const std::vector<TextureRecord> &texture_records,
-    const MaterialParameters &material_params, bool has_bone,
+    const std::vector<VertexWithBones>& vertices,
+    const std::vector<std::vector<uint32_t>>& indices,
+    const std::vector<TextureRecord>& texture_records,
+    const MaterialParameters& material_params, bool has_bone,
     glm::mat4 transform, AABB aabb) {
   aabbs_.push_back(aabb);
   for (int i = 0; i < submission_cache_.item_count; i++) {

@@ -1,3 +1,4 @@
+cmake_minimum_required(VERSION 3.10)
 project(third-party)
 
 option(USE_SYSTEM_ASSIMP "Use system assimp" OFF)
@@ -32,7 +33,12 @@ add_library(gli INTERFACE)
 target_include_directories(gli INTERFACE gli)
 
 # SOIL2
+macro(install)
+endmacro()
 add_subdirectory(SOIL2)
+macro(install)
+    _install(${ARGV})
+endmacro()
 
 # imgui
 set(imgui_dir "imgui")
@@ -50,19 +56,11 @@ target_link_libraries(imgui glfw)
 target_include_directories(imgui PUBLIC "${imgui_dir}")
 
 # PhysX 5
-add_library(physx5 INTERFACE)
-target_include_directories(physx5 INTERFACE "${PHYSX5}/physx/include")
-string(TOLOWER "${CMAKE_BUILD_TYPE}" build_type)
-target_link_directories(physx5 INTERFACE "${PHYSX5}/physx/bin/${PHYSX5_PLATFORM}/${build_type}")
-target_link_libraries(
-    physx5 INTERFACE
-    PhysXExtensions_static_64
-    PhysX_64
-    PhysXPvdSDK_static_64
-    PhysXCommon_64
-    PhysXFoundation_64
-    PhysXCooking_64
-    PhysXCharacterKinematic_static_64
+add_library(physx5 SHARED IMPORTED GLOBAL)
+set_target_properties(physx5 PROPERTIES
+    IMPORTED_LOCATION "${PHYSX5}/bin/ovphysx.dll"
+    IMPORTED_IMPLIB "${PHYSX5}/lib/ovphysx.lib"
+    INTERFACE_INCLUDE_DIRECTORIES "${PHYSX5}/include"
 )
 
 # Mesh Optimizer

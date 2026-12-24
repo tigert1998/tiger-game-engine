@@ -21,26 +21,26 @@ void Namer::Clear() {
   total_ = 0;
 }
 
-uint32_t Namer::Name(const std::string &name) {
+uint32_t Namer::Name(const std::string& name) {
   if (map_.count(name)) return map_[name];
   return map_[name] = total_++;
 }
 
 uint32_t Namer::total() const { return total_; }
 
-std::map<std::string, uint32_t> &Namer::map() { return map_; }
+std::map<std::string, uint32_t>& Namer::map() { return map_; }
 
-fs::path Mesh::GetTexturePath(fs::path root, aiTexture **const textures,
-                              const aiMaterial *material,
+fs::path Mesh::GetTexturePath(fs::path root, aiTexture** const textures,
+                              const aiMaterial* material,
                               aiTextureType texture_type) {
   aiString material_texture_path;
   material->GetTexture(texture_type, 0, &material_texture_path);
-  const char *c_str = material_texture_path.C_Str();
+  const char* c_str = material_texture_path.C_Str();
   std::u8string item;
   if (c_str[0] == '*') {
     uint32_t index = std::stoi(std::string(c_str + 1));
     item = ToU8string(textures[index]->mFilename);
-    for (const auto &entry : fs::directory_iterator(root))
+    for (const auto& entry : fs::directory_iterator(root))
       if (root / entry.path().stem() == root / item) {
         return entry.path();
       }
@@ -51,9 +51,9 @@ fs::path Mesh::GetTexturePath(fs::path root, aiTexture **const textures,
   }
 }
 
-Mesh::Mesh(const fs::path &directory_path, aiMesh *mesh, const aiScene *scene,
-           Namer *bone_namer, std::vector<glm::mat4> *bone_offsets,
-           std::map<fs::path, Texture> *textures_cache, bool flip_y,
+Mesh::Mesh(const fs::path& directory_path, aiMesh* mesh, const aiScene* scene,
+           Namer* bone_namer, std::vector<glm::mat4>* bone_offsets,
+           std::map<fs::path, Texture>* textures_cache, bool flip_y,
            glm::mat4 transform)
     : transform_(transform) {
 #define REGISTER(name) \
@@ -170,7 +170,7 @@ Mesh::Mesh(const fs::path &directory_path, aiMesh *mesh, const aiScene *scene,
   aabb_.max = glm::vec3(std::numeric_limits<float>::lowest());
   if (!has_bone_) {
     for (int i = 0; i < indices_[0].size(); i++) {
-      const auto &vertex = vertices_[indices_[0][i]];
+      const auto& vertex = vertices_[indices_[0][i]];
       glm::vec3 position =
           glm::vec3(transform_ * glm::vec4(vertex.position, 1));
       aabb_.min = (glm::min)(position, aabb_.min);
@@ -214,12 +214,12 @@ Mesh::Mesh(const fs::path &directory_path, aiMesh *mesh, const aiScene *scene,
       mesh->HasTextureCoords(0), mesh->HasNormals());
 }
 
-MaterialParameters *Mesh::material_params() { return &material_params_; }
+MaterialParameters* Mesh::material_params() { return &material_params_; }
 
 Mesh::~Mesh() {}
 
-void Mesh::AddVerticesIndicesAndBones(aiMesh *mesh, Namer *bone_namer,
-                                      std::vector<glm::mat4> *bone_offsets) {
+void Mesh::AddVerticesIndicesAndBones(aiMesh* mesh, Namer* bone_namer,
+                                      std::vector<glm::mat4>* bone_offsets) {
   for (int i = 0; i < mesh->mNumBones; i++) {
     auto bone = mesh->mBones[i];
     has_bone_ = bone->mNumWeights > 0;
@@ -299,7 +299,7 @@ void Mesh::AddVerticesIndicesAndBones(aiMesh *mesh, Namer *bone_namer,
   }
 }
 
-void Mesh::SubmitToMultiDrawIndirect(MultiDrawIndirect *multi_draw_indirect) {
+void Mesh::SubmitToMultiDrawIndirect(MultiDrawIndirect* multi_draw_indirect) {
   multi_draw_indirect->Receive(vertices_, indices_, textures_, material_params_,
                                has_bone_, transform_, aabb_);
 }
