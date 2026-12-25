@@ -15,7 +15,7 @@ struct VXGIConfig {
   bool indirect_specular_lighting_on = true;
   float step_size = 0.5f;
   float diffuse_offset = 0.5f;
-  float diffuse_max_t = 2.0f;
+  float diffuse_max_t = 6.0f;
   float specular_aperture = 0.5f;
   float specular_offset = 0.5f;
   float specular_max_t = 2.0f;

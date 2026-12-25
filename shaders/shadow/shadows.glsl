@@ -113,7 +113,7 @@ float CalcOmnidirectionalShadow(OmnidirectionalShadow omnidirectionalShadow, vec
             for (int y = 0; y < numSamples; y++)
                 for (int z = 0; z < numSamples; z++) {
                     vec3 delta = vec3(x, y, z) / numSamples * (2 * offset) - offset;
-                    float depth = texture(omnidirectionalShadow.shadowMap, dir + delta).r;
+                    float depth = texture(omnidirectionalShadow.shadowMap, normalizedDir + delta).r;
                     shadow += int(depth < currentDepth);
                 }
         shadow /= pow(numSamples, 3);

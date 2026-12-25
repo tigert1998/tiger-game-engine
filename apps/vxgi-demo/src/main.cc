@@ -87,7 +87,7 @@ void ImGuiInit() {
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL3_Init();
   ImGui::StyleColorsClassic();
-  auto font = io.Fonts->AddFontDefault();
+  io.Fonts->AddFontDefault();
   io.Fonts->Build();
 }
 
@@ -258,10 +258,9 @@ void RenderLoop() {
         });
 
     // light injection
-    injection_ptr->Launch(voxelization_ptr->albedo(),
-                          voxelization_ptr->normal(),
-                          voxelization_ptr->metallic_and_roughness(),
-                          camera_ptr.get(), light_sources_ptr.get());
+    injection_ptr->Launch(
+        voxelization_ptr->albedo(), voxelization_ptr->normal(),
+        voxelization_ptr->metallic_and_roughness(), light_sources_ptr.get());
 
     if (enable_voxelization_visualization) {
       voxelization_visualization_ptr->Draw(

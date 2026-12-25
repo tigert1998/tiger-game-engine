@@ -16,11 +16,6 @@ const vec3 CONE_DIRECTIONS[6] = vec3[]
 
 const float CONE_WEIGHTS[6] = float[](0.25, 0.15, 0.15, 0.15, 0.15, 0.15);
 
-float ComputeSampleLevel(float diameter, uint voxelResolution, float worldSize) {
-    float level = log2(max(diameter / worldSize * voxelResolution, 1));
-    return min(level, 6);
-}
-
 vec3 PositionToTexCoord(vec3 position, float worldSize) {
     return position / worldSize + 0.5;
 }
@@ -33,21 +28,26 @@ vec4 ConeTracing(
     float voxelCellSize = worldSize / voxelResolution;
     float t = offset * voxelCellSize;
     vec4 color = vec4(0); // color and occlusion
-    float diameter = 2 * t * tan(aperture / 2);
-    origin += normal * voxelCellSize;
-    vec3 position = origin + t * direction;
+    float cosTheta = max(dot(direction, normal), 0.0);
+    float normalL1 = abs(normal.x) + abs(normal.y) + abs(normal.z);
 
     while (color.a < 1 && t < maxT) {
-        float level = ComputeSampleLevel(diameter, voxelResolution, worldSize);
+        float diameter = 2 * t * tan(aperture / 2);
+        float level1 = log2(max(diameter / worldSize * voxelResolution, 1));
+        float planeClearance = voxelCellSize + t * cosTheta;
+        float level2 = floor(log2(max(
+            planeClearance / (voxelCellSize * normalL1), 1.0)));
+        float level = min(level1, level2);
+
+        vec3 position = origin + normal * voxelCellSize + t * direction;
         vec3 texCoord = PositionToTexCoord(position, worldSize);
         if (any(lessThan(texCoord, vec3(0))) || any(greaterThan(texCoord, vec3(1)))) {
             break;
         }
         vec4 sampled = textureLod(radianceMap, texCoord, level);
         color = Accumulate(color, sampled);
+
         t += stepSize * diameter;
-        diameter = 2 * t * tan(aperture / 2);
-        position = origin + t * direction;
     }
 
     return color;
