@@ -3,11 +3,11 @@
 // clang-format on
 
 #include <GLFW/glfw3.h>
-#include <PxPhysicsAPI.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_opengl3.h>
 #include <fmt/core.h>
 #include <imgui.h>
+#include <physx/PxPhysicsAPI.h>
 
 #include <iostream>
 #include <memory>
@@ -26,28 +26,28 @@ using namespace std;
 
 class Controller : public SightseeingController {
  private:
-  OITRenderQuad *oit_render_quad_;
-  PostProcess *post_processes_;
-  CharacterController *character_controller_;
+  OITRenderQuad* oit_render_quad_;
+  PostProcess* post_processes_;
+  CharacterController* character_controller_;
 
-  void FramebufferSizeCallback(GLFWwindow *window, int width, int height) {
+  void FramebufferSizeCallback(GLFWwindow* window, int width, int height) {
     SightseeingController::FramebufferSizeCallback(window, width, height);
     oit_render_quad_->Resize(width, height);
     post_processes_->Resize(width, height);
   }
 
  public:
-  Controller(Camera *camera, OITRenderQuad *oit_render_quad,
-             PostProcess *post_processes,
-             CharacterController *character_controller, uint32_t width,
-             uint32_t height, GLFWwindow *window)
+  Controller(Camera* camera, OITRenderQuad* oit_render_quad,
+             PostProcess* post_processes,
+             CharacterController* character_controller, uint32_t width,
+             uint32_t height, GLFWwindow* window)
       : SightseeingController(camera, width, height, window),
         oit_render_quad_(oit_render_quad),
         post_processes_(post_processes),
         character_controller_(character_controller) {
     glfwSetFramebufferSizeCallback(
-        window, [](GLFWwindow *window, int width, int height) {
-          Controller *self = (Controller *)glfwGetWindowUserPointer(window);
+        window, [](GLFWwindow* window, int width, int height) {
+          Controller* self = (Controller*)glfwGetWindowUserPointer(window);
           self->FramebufferSizeCallback(window, width, height);
         });
 
@@ -91,18 +91,18 @@ std::unique_ptr<LightSources> light_sources_ptr;
 std::unique_ptr<Skybox> skybox_ptr;
 std::unique_ptr<Controller> controller_ptr;
 
-GLFWwindow *window;
+GLFWwindow* window;
 
 // physics
 physx::PxDefaultAllocator px_allocator;
 physx::PxDefaultErrorCallback px_error_callback;
-physx::PxFoundation *foundation = nullptr;
-physx::PxPvd *pvd = nullptr;
-physx::PxPhysics *physics = nullptr;
-physx::PxDefaultCpuDispatcher *dispatcher = nullptr;
-physx::PxScene *scene = nullptr;
-physx::PxMaterial *material = nullptr;
-physx::PxControllerManager *manager = nullptr;
+physx::PxFoundation* foundation = nullptr;
+physx::PxPvd* pvd = nullptr;
+physx::PxPhysics* physics = nullptr;
+physx::PxDefaultCpuDispatcher* dispatcher = nullptr;
+physx::PxScene* scene = nullptr;
+physx::PxMaterial* material = nullptr;
+physx::PxControllerManager* manager = nullptr;
 
 std::unique_ptr<CharacterController> character_controller = nullptr;
 
@@ -111,7 +111,7 @@ void InitPhysics() {
       PxCreateFoundation(PX_PHYSICS_VERSION, px_allocator, px_error_callback);
 
   pvd = PxCreatePvd(*foundation);
-  physx::PxPvdTransport *transport =
+  physx::PxPvdTransport* transport =
       physx::PxDefaultPvdSocketTransportCreate("127.0.0.1", 5425, 10);
   pvd->connect(*transport, physx::PxPvdInstrumentationFlag::eALL);
 
@@ -130,7 +130,7 @@ void InitPhysics() {
   scene->setVisualizationParameter(physx::PxVisualizationParameter::eSCALE,
                                    1.0f);
 
-  physx::PxPvdSceneClient *pvd_client = scene->getScenePvdClient();
+  physx::PxPvdSceneClient* pvd_client = scene->getScenePvdClient();
   if (pvd_client) {
     pvd_client->setScenePvdFlag(physx::PxPvdSceneFlag::eTRANSMIT_CONSTRAINTS,
                                 true);
@@ -144,7 +144,7 @@ void InitPhysics() {
 
   CollisionModel model("resources/sponza_collision.fbx");
 
-  physx::PxRigidStatic *actor = physics->createRigidStatic(
+  physx::PxRigidStatic* actor = physics->createRigidStatic(
       physx::PxTransform(physx::PxQuat(0, physx::PxVec3(0.0f, 1.0f, 0.0f))));
   actor->setActorFlag(physx::PxActorFlag::eVISUALIZATION, true);
   physx::PxRigidActorExt::createExclusiveShape(
@@ -162,8 +162,8 @@ void InitPhysics() {
   capsule_controller_desc.stepOffset = 0.25;
   capsule_controller_desc.material = material;
 
-  physx::PxCapsuleController *controller =
-      static_cast<physx::PxCapsuleController *>(
+  physx::PxCapsuleController* controller =
+      static_cast<physx::PxCapsuleController*>(
           manager->createController(capsule_controller_desc));
 
   character_controller =
@@ -173,7 +173,7 @@ void InitPhysics() {
 void ImGuiInit() {
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
-  ImGuiIO &io = ImGui::GetIO();
+  ImGuiIO& io = ImGui::GetIO();
   io.DisplaySize.x = controller_ptr->width();
   io.DisplaySize.y = controller_ptr->height();
   ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -239,10 +239,10 @@ void Init(uint32_t width, uint32_t height) {
   ImGuiInit();
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
   try {
     Init(1920, 1080);
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     fmt::print(stderr, "[error] {}\n", e.what());
     exit(1);
   }
