@@ -6,11 +6,13 @@
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_opengl3.h>
 #include <fmt/core.h>
+#include <fmt/format.h>
 #include <imgui.h>
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <iostream>
 #include <memory>
+#include <optional>
 
 #include "bloom.h"
 #include "controller/sightseeing_controller.h"
@@ -78,6 +80,11 @@ bool revoxelization = false;
 
 GLFWwindow* window;
 
+glm::mat4 model_matrix(1);
+// auto-detected from the model bounds in ReloadModel
+float voxel_world_size = 0;
+glm::vec3 voxel_world_min_corner(0);
+
 void ImGuiInit() {
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
@@ -91,16 +98,45 @@ void ImGuiInit() {
   io.Fonts->Build();
 }
 
-void ReloadModel(const fs::path& path, float voxel_world_size,
-                 uint32_t voxel_resolution) {
+std::optional<AABB> ModelBounds(Model& model) {
+  std::optional<AABB> bounds;
+  for (uint32_t i = 0; i < model.NumMeshes(); i++) {
+    const Mesh* mesh = model.mesh(i);
+    if (mesh == nullptr || mesh->aabb().IsEmpty()) continue;
+    bounds =
+        bounds.has_value() ? AABB::Union(*bounds, mesh->aabb()) : mesh->aabb();
+  }
+  return bounds;
+}
+
+void ReloadModel(const fs::path& path, uint32_t voxel_resolution) {
+  constexpr float kVoxelWorldPadding = 1.05f;
+
   model_ptr.reset(new Model(path, true, true));
   multi_draw_indirect.reset(new MultiDrawIndirect());
   model_ptr->SubmitToMultiDrawIndirect(multi_draw_indirect.get(), 1);
   multi_draw_indirect->PrepareForDraw();
 
-  glm::vec3 voxel_world_min_corner = -glm::vec3(voxel_world_size) / 2.0f;
-  voxelization_ptr.reset(
-      new vxgi::Voxelization(voxel_world_size, voxel_resolution));
+  const std::optional<AABB> bounds = ModelBounds(*model_ptr);
+  fmt::print(stderr,
+             "[info] model bounds: min ({:.2f}, {:.2f}, {:.2f}), max ({:.2f}, "
+             "{:.2f}, {:.2f})\n",
+             bounds->min.x, bounds->min.y, bounds->min.z, bounds->max.x,
+             bounds->max.y, bounds->max.z);
+
+  const glm::vec3 extents = bounds->max - bounds->min;
+  voxel_world_size =
+      glm::max(extents.x, glm::max(extents.y, extents.z)) * kVoxelWorldPadding;
+  voxel_world_min_corner =
+      bounds->center() - glm::vec3(voxel_world_size) / 2.0f;
+  fmt::print(stderr,
+             "[info] voxel world: size {:.2f}, min corner ({:.2f}, {:.2f}, "
+             "{:.2f})\n",
+             voxel_world_size, voxel_world_min_corner.x,
+             voxel_world_min_corner.y, voxel_world_min_corner.z);
+
+  voxelization_ptr.reset(new vxgi::Voxelization(
+      voxel_world_min_corner, voxel_world_size, voxel_resolution));
   injection_ptr.reset(new vxgi::LightInjection(
       voxel_world_min_corner, voxel_world_size, voxel_resolution));
   vxgi_config_ptr.reset(new vxgi::VXGIConfig(voxel_world_min_corner,
@@ -119,15 +155,16 @@ void ImGuiWindow() {
   // model
   static char buf[1 << 10] = {0};
   const char* choices[] = {"off", "on"};
-  static float world_size = 20;
   static int32_t resolution = 256;
 
   ImGui::Begin("Panel");
-  ImGui::InputFloat("World Size", &world_size);
+  ImGui::Text("World Size: %.2f", voxel_world_size);
+  ImGui::Text("World Min Corner: (%.2f, %.2f, %.2f)", voxel_world_min_corner.x,
+              voxel_world_min_corner.y, voxel_world_min_corner.z);
   ImGui::InputInt("Voxelization Resolution", &resolution);
   if (ImGui::InputText("Model Path", buf, sizeof(buf),
                        ImGuiInputTextFlags_EnterReturnsTrue)) {
-    ReloadModel(buf, world_size, resolution);
+    ReloadModel(buf, resolution);
   }
   ImGui::ListBox("Default Shading", &default_shading_choice, choices,
                  IM_ARRAYSIZE(choices));
@@ -194,7 +231,7 @@ void Init(uint32_t width, uint32_t height) {
   equirectangular_map_ptr.reset(new EquirectangularMap(
       "resources/kloofendal_48d_partly_cloudy_puresky_4k.hdr", 2048));
 
-  ReloadModel("resources/Sponza/glTF/Sponza.gltf", 40, 256);
+  ReloadModel("resources/Sponza/glTF/Sponza.gltf", 256);
   voxelization_visualization_ptr.reset(new vxgi::Visualization(width, height));
 
   controller_ptr = make_unique<Controller>(
@@ -210,8 +247,6 @@ void Init(uint32_t width, uint32_t height) {
 }
 
 void RenderLoop() {
-  glm::mat4 model_matrix = glm::scale(glm::mat4(1), glm::vec3(1));
-
   while (!glfwWindowShouldClose(window)) {
     static uint32_t fps = 0;
     static double last_time_for_fps = glfwGetTime();

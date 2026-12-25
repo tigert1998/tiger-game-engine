@@ -16,6 +16,12 @@ struct AABB {
   inline glm::vec3 center() const { return (max + min) * 0.5f; }
   inline glm::vec3 extents() const { return max - center(); }
 
+  inline bool IsEmpty() const { return glm::any(glm::greaterThan(min, max)); }
+
+  static inline AABB Union(const AABB& a, const AABB& b) {
+    return AABB(glm::min(a.min, b.min), glm::max(a.max, b.max));
+  }
+
   bool IsOnOrForwardPlane(const FrustumPlane& plane) const;
   bool IsOnFrustum(const Frustum& frustum) const;
   AABB Transform(const glm::mat4& transform) const;
