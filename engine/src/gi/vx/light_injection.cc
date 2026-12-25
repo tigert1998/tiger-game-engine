@@ -33,7 +33,6 @@ LightInjection::LightInjection(float world_size, uint32_t voxel_resolution)
 
 void LightInjection::Launch(const Texture& albedo, const Texture& normal,
                             const Texture& metallic_and_roughness,
-                            const Camera* camera,
                             const LightSources* light_sources) {
   kInjectionShader->Use();
   glClearTexImage(texture_.id(), 0, GL_RGBA, GL_FLOAT, nullptr);
@@ -47,8 +46,6 @@ void LightInjection::Launch(const Texture& albedo, const Texture& normal,
                                       metallic_and_roughness, 2);
   kInjectionShader->SetUniform<uint32_t>("uVoxelResolution", voxel_resolution_);
   kInjectionShader->SetUniform<float>("uWorldSize", world_size_);
-  kInjectionShader->SetUniform<glm::vec3>("uCameraPosition",
-                                          camera->position());
   glDispatchCompute((voxel_resolution_ + 7) / 8, (voxel_resolution_ + 7) / 8,
                     (voxel_resolution_ + 7) / 8);
   glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT |

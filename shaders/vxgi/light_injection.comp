@@ -12,7 +12,6 @@ uniform usampler3D uMetallicAndRoughness;
 
 uniform uint uVoxelResolution;
 uniform float uWorldSize;
-uniform vec3 uCameraPosition;
 
 #include "light_sources.glsl"
 
@@ -37,21 +36,37 @@ vec3 CalcDiffusePBRLightingForSingleLightSource(
 
 vec3 CalcDiffusePBRLighting(
     vec3 albedo, float metallic, float roughness,
-    vec3 normal, vec3 cameraPosition, vec3 position
+    vec3 normal, vec3 position
 ) {
     vec3 color = vec3(0);
 
+    // The diffuse Fresnel term needs a view direction; using the live
+    // camera here would make the injected radiance view-dependent (GI shifts
+    // as the camera moves). The surface normal keeps the field
+    // view-independent and matches the value at normal incidence.
+    vec3 viewDirection = normal;
+
     for (int i = 0; i < directionalLights.length(); i++) {
+        vec3 lightDirection = normalize(-directionalLights[i].dir);
+        // The radiance is proportional to nDotL, so voxels on the back side
+        // of the light can skip the (25-tap PCF) shadow lookup entirely.
+        float nDotL = max(dot(normal, lightDirection), 0.0);
+        if (nDotL == 0.0) continue;
+
         float shadow = directionalLights[i].shadowEnabled ?
             CalcDirectionalShadow(directionalLights[i].shadow, position, mat4(1), true) : 0;
 
         color += CalcDiffusePBRLightingForSingleLightSource(
             albedo, metallic, roughness,
-            normal, cameraPosition - position, -directionalLights[i].dir,
+            normal, viewDirection, lightDirection,
             directionalLights[i].color
         ) * (1 - shadow);
     }
     for (int i = 0; i < pointLights.length(); i++) {
+        vec3 lightDirection = pointLights[i].pos - position;
+        float nDotL = max(dot(normal, lightDirection), 0.0);
+        if (nDotL == 0.0) continue;
+
         float shadow = pointLights[i].shadowEnabled ? 
             CalcOmnidirectionalShadow(pointLights[i].shadow, position) : 0;
 
@@ -61,7 +76,7 @@ vec3 CalcDiffusePBRLighting(
             (attenuation.x + attenuation.y * dis + attenuation.z * pow(dis, 2));
         color += CalcDiffusePBRLightingForSingleLightSource(
             albedo, metallic, roughness,
-            normal, cameraPosition - position, pointLights[i].pos - position,
+            normal, viewDirection, lightDirection,
             pointLightColor
         ) * (1 - shadow);
     }
@@ -84,13 +99,15 @@ void main() {
     if (albedo.a == 0) return;
 
     vec3 normal = unpackUnorm4x8(texelFetch(uNormal, voxelPosition, 0).r).xyz * 2 - 1;
+    // prevent normalize(vec3(0))
+    if (dot(normal, normal) < 1e-4) return;
     vec2 metallicAndRoughness = unpackUnorm4x8(texelFetch(uMetallicAndRoughness, voxelPosition, 0).r).xy;
     float metallic = metallicAndRoughness.x;
     float roughness = metallicAndRoughness.y;
 
     vec3 radiance = CalcDiffusePBRLighting(
         albedo.rgb, metallic, roughness,
-        normal, uCameraPosition, position);
+        normal, position);
 
     imageStore(uInjected, voxelPosition, vec4(radiance, 1));
 }
