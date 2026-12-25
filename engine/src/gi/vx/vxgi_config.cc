@@ -4,9 +4,10 @@
 
 namespace vxgi {
 
-VXGIConfig::VXGIConfig(float world_size, uint32_t voxel_resolution,
-                       const Texture& radiance_map)
-    : world_size(world_size),
+VXGIConfig::VXGIConfig(glm::vec3 world_min_corner, float world_size,
+                       uint32_t voxel_resolution, const Texture& radiance_map)
+    : world_min_corner(world_min_corner),
+      world_size(world_size),
       voxel_resolution(voxel_resolution),
       radiance_map(radiance_map.Reference()) {}
 

@@ -16,9 +16,9 @@
 class Namer {
  public:
   Namer();
-  uint32_t Name(const std::string &name);
+  uint32_t Name(const std::string& name);
   uint32_t total() const;
-  std::map<std::string, uint32_t> &map();
+  std::map<std::string, uint32_t>& map();
   void Clear();
 
  private:
@@ -28,15 +28,16 @@ class Namer {
 
 class Mesh {
  public:
-  explicit Mesh(const std::filesystem::path &directory_path, aiMesh *mesh,
-                const aiScene *scene, Namer *bone_namer,
-                std::vector<glm::mat4> *bone_offsets,
-                std::map<std::filesystem::path, Texture> *textures_cache,
+  explicit Mesh(const std::filesystem::path& directory_path, aiMesh* mesh,
+                const aiScene* scene, Namer* bone_namer,
+                std::vector<glm::mat4>* bone_offsets,
+                std::map<std::filesystem::path, Texture>* textures_cache,
                 bool flip_y, glm::mat4 transform);
-  void SubmitToMultiDrawIndirect(MultiDrawIndirect *multi_draw_indirect);
+  void SubmitToMultiDrawIndirect(MultiDrawIndirect* multi_draw_indirect);
   ~Mesh();
-  MaterialParameters *material_params();
+  MaterialParameters* material_params();
   inline std::string name() const { return name_; }
+  inline const AABB& aabb() const { return aabb_; }
 
  private:
   AABB aabb_;
@@ -49,14 +50,14 @@ class Mesh {
   std::vector<std::vector<uint32_t>> indices_;  // LODs
   MaterialParameters material_params_;
 
-  void AddVerticesIndicesAndBones(aiMesh *mesh, Namer *bone_namer,
-                                  std::vector<glm::mat4> *bone_offsets);
+  void AddVerticesIndicesAndBones(aiMesh* mesh, Namer* bone_namer,
+                                  std::vector<glm::mat4>* bone_offsets);
 
   void MakeTexturesResident();
 
   std::filesystem::path GetTexturePath(std::filesystem::path root,
-                                       aiTexture **const textures,
-                                       const aiMaterial *material,
+                                       aiTexture** const textures,
+                                       const aiMaterial* material,
                                        aiTextureType texture_type);
 };
 

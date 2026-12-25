@@ -16,14 +16,14 @@ const vec3 CONE_DIRECTIONS[6] = vec3[]
 
 const float CONE_WEIGHTS[6] = float[](0.25, 0.15, 0.15, 0.15, 0.15, 0.15);
 
-vec3 PositionToTexCoord(vec3 position, float worldSize) {
-    return position / worldSize + 0.5;
+vec3 PositionToTexCoord(vec3 position, vec3 worldMinCorner, float worldSize) {
+    return (position - worldMinCorner) / worldSize;
 }
 
 vec4 ConeTracing(
     vec3 origin, vec3 normal, vec3 direction, float aperture,
     float stepSize, float offset, float maxT,
-    uint voxelResolution, float worldSize, sampler3D radianceMap
+    uint voxelResolution, vec3 worldMinCorner, float worldSize, sampler3D radianceMap
 ) {
     float voxelCellSize = worldSize / voxelResolution;
     float t = offset * voxelCellSize;
@@ -36,11 +36,11 @@ vec4 ConeTracing(
         float level1 = log2(max(diameter / worldSize * voxelResolution, 1));
         float planeClearance = voxelCellSize + t * cosTheta;
         float level2 = floor(log2(max(
-            planeClearance / (voxelCellSize * normalL1), 1.0)));
+            planeClearance * 1.1 / (voxelCellSize * normalL1), 1.0)));
         float level = min(level1, level2);
 
         vec3 position = origin + normal * voxelCellSize + t * direction;
-        vec3 texCoord = PositionToTexCoord(position, worldSize);
+        vec3 texCoord = PositionToTexCoord(position, worldMinCorner, worldSize);
         if (any(lessThan(texCoord, vec3(0))) || any(greaterThan(texCoord, vec3(1)))) {
             break;
         }
@@ -65,6 +65,7 @@ struct VXGIConfig {
     float specularOffset;
     float specularMaxT;
     uint voxelResolution;
+    vec3 worldMinCorner;
     float worldSize;
     sampler3D radianceMap;
 };
@@ -98,7 +99,7 @@ vec3 VXGI(
         indirectDiffuse += ConeTracing(
             position, TBN[2], lightDirection, radians(60),
             config.stepSize, config.diffuseOffset, config.diffuseMaxT,
-            config.voxelResolution, config.worldSize, config.radianceMap
+            config.voxelResolution, config.worldMinCorner, config.worldSize, config.radianceMap
         ).rgb * CONE_WEIGHTS[i] * albedo / PI * kd;
     }
 
@@ -121,7 +122,7 @@ vec3 VXGI(
         indirectSpecular = ConeTracing(
             position, TBN[2], lightDirection, config.specularAperture,
             config.stepSize, config.specularOffset, config.specularMaxT,
-            config.voxelResolution, config.worldSize, config.radianceMap
+            config.voxelResolution, config.worldMinCorner, config.worldSize, config.radianceMap
         ).rgb * F * visibility;
     }
 

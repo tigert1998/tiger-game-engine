@@ -230,6 +230,8 @@ void DeferredShadingRenderQuad::TwoPasses(
                                vxgi_config->specular_max_t);
     kShader->SetUniform<uint32_t>("uVXGIConfig.voxelResolution",
                                   vxgi_config->voxel_resolution);
+    kShader->SetUniform<glm::vec3>("uVXGIConfig.worldMinCorner",
+                                   vxgi_config->world_min_corner);
     kShader->SetUniform<float>("uVXGIConfig.worldSize",
                                vxgi_config->world_size);
     kShader->SetUniformSampler("uVXGIConfig.radianceMap",

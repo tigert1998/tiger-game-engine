@@ -6,20 +6,23 @@
 
 namespace vxgi {
 
-Voxelization::Voxelization(float world_size, uint32_t voxel_resolution)
+Voxelization::Voxelization(glm::vec3 world_min_corner, float world_size,
+                           uint32_t voxel_resolution)
     : world_size_(world_size), voxel_resolution_(voxel_resolution) {
   auto projection =
       glm::ortho(-world_size * 0.5f, world_size * 0.5f, -world_size * 0.5f,
                  world_size * 0.5f, world_size * 0.5f, world_size * 1.5f);
-  view_projection_matrix_x =
-      projection * glm::lookAt(glm::vec3(world_size, 0, 0), glm::vec3(0, 0, 0),
-                               glm::vec3(0, 1, 0));
-  view_projection_matrix_y =
-      projection * glm::lookAt(glm::vec3(0, world_size, 0), glm::vec3(0, 0, 0),
-                               glm::vec3(0, 0, -1));
-  view_projection_matrix_z =
-      projection * glm::lookAt(glm::vec3(0, 0, world_size), glm::vec3(0, 0, 0),
-                               glm::vec3(0, 1, 0));
+
+  glm::vec3 world_center = world_min_corner + world_size * 0.5f;
+  view_projection_matrix_x_ =
+      projection * glm::lookAt(glm::vec3(world_size, 0, 0) + world_center,
+                               world_center, glm::vec3(0, 1, 0));
+  view_projection_matrix_y_ =
+      projection * glm::lookAt(glm::vec3(0, world_size, 0) + world_center,
+                               world_center, glm::vec3(0, 0, -1));
+  view_projection_matrix_z_ =
+      projection * glm::lookAt(glm::vec3(0, 0, world_size) + world_center,
+                               world_center, glm::vec3(0, 1, 0));
 
   albedo_texture_ =
       Texture(nullptr, GL_TEXTURE_3D, voxel_resolution_, voxel_resolution_,
@@ -35,13 +38,13 @@ Voxelization::Voxelization(float world_size, uint32_t voxel_resolution)
               GL_CLAMP_TO_EDGE, GL_LINEAR, GL_LINEAR, {}, false);
 }
 
-void Voxelization::Set(Shader *shader) {
+void Voxelization::Set(Shader* shader) {
   shader->SetUniform<glm::mat4>("uViewProjectionMatrixX",
-                                view_projection_matrix_x);
+                                view_projection_matrix_x_);
   shader->SetUniform<glm::mat4>("uViewProjectionMatrixY",
-                                view_projection_matrix_y);
+                                view_projection_matrix_y_);
   shader->SetUniform<glm::mat4>("uViewProjectionMatrixZ",
-                                view_projection_matrix_z);
+                                view_projection_matrix_z_);
   shader->SetUniform<uint32_t>("uVoxelResolution", voxel_resolution_);
 
   uint32_t zero = 0;
