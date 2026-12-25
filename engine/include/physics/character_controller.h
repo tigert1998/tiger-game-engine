@@ -1,7 +1,7 @@
 #ifndef PHYSICS_CHARACTER_CONTROLLER_H_
 #define PHYSICS_CHARACTER_CONTROLLER_H_
 
-#include <physx/PxPhysicsAPI.h>
+#include <PxPhysicsAPI.h>
 
 #include <glm/glm.hpp>
 

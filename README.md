@@ -14,6 +14,7 @@ cd build
 cmake \
     -DCMAKE_BUILD_TYPE=Release \
     -DPHYSX5=${PHYSX5_PATH} \
+    -DPHYSX5_PLATFORM=${PHYSX5_PLATFORM} \
     ..
 ```
 
