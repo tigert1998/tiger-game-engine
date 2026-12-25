@@ -55,9 +55,8 @@ void LightInjection::Launch(const Texture& albedo, const Texture& normal,
                   GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
 
   kMipmapShader->Use();
-  const uint32_t num_levels = 1000;
   uint32_t resolution = voxel_resolution_;
-  for (int level = 1; level < num_levels; level++) {
+  for (int level = 1;; level++) {
     resolution /= 2;
     if (resolution == 0) break;
 

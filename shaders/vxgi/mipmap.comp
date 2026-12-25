@@ -18,16 +18,13 @@ const ivec3 offsets[] = ivec3[8]
     ivec3(0, 0, 0)
 );
 
-// subject to change according to ConeTracing method
 vec4 FetchAvg(ivec3 position) {
     vec4 sum = vec4(0);
     for (int i = 0; i < 8; i++) {
-        vec4 color = imageLoad(uLastInjected, position + offsets[i]);
-        sum.rgb += color.a * color.rgb;
-        sum.a += color.a;
+        sum += imageLoad(uLastInjected, position + offsets[i]);
     }
     if (sum.a < 1e-3) return vec4(0);
-    return vec4(sum.rgb / sum.a, sum.a / 8);
+    return sum / 8.0;
 }
 
 void main() {
