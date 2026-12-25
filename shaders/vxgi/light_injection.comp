@@ -11,6 +11,7 @@ uniform usampler3D uNormal;
 uniform usampler3D uMetallicAndRoughness;
 
 uniform uint uVoxelResolution;
+uniform vec3 uWorldMinCorner;
 uniform float uWorldSize;
 
 #include "light_sources.glsl"
@@ -85,7 +86,7 @@ vec3 CalcDiffusePBRLighting(
 }
 
 vec3 VoxelPositionToWorldPosition(ivec3 voxelPosition) {
-    return ((vec3(voxelPosition) + 0.5) / float(uVoxelResolution) - 0.5) * uWorldSize;
+    return (vec3(voxelPosition) + 0.5) / float(uVoxelResolution) * uWorldSize + uWorldMinCorner;
 }
 
 void main() {

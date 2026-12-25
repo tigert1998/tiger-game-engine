@@ -98,11 +98,13 @@ void ReloadModel(const fs::path& path, float voxel_world_size,
   model_ptr->SubmitToMultiDrawIndirect(multi_draw_indirect.get(), 1);
   multi_draw_indirect->PrepareForDraw();
 
+  glm::vec3 voxel_world_min_corner = -glm::vec3(voxel_world_size) / 2.0f;
   voxelization_ptr.reset(
       new vxgi::Voxelization(voxel_world_size, voxel_resolution));
-  injection_ptr.reset(
-      new vxgi::LightInjection(voxel_world_size, voxel_resolution));
-  vxgi_config_ptr.reset(new vxgi::VXGIConfig(voxel_world_size, voxel_resolution,
+  injection_ptr.reset(new vxgi::LightInjection(
+      voxel_world_min_corner, voxel_world_size, voxel_resolution));
+  vxgi_config_ptr.reset(new vxgi::VXGIConfig(voxel_world_min_corner,
+                                             voxel_world_size, voxel_resolution,
                                              injection_ptr->light_injected()));
 
   revoxelization = true;

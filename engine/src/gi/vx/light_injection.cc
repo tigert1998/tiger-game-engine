@@ -7,8 +7,11 @@ namespace vxgi {
 std::unique_ptr<Shader> LightInjection::kInjectionShader = nullptr;
 std::unique_ptr<Shader> LightInjection::kMipmapShader = nullptr;
 
-LightInjection::LightInjection(float world_size, uint32_t voxel_resolution)
-    : world_size_(world_size), voxel_resolution_(voxel_resolution) {
+LightInjection::LightInjection(glm::vec3 world_min_corner, float world_size,
+                               uint32_t voxel_resolution)
+    : world_min_corner_(world_min_corner),
+      world_size_(world_size),
+      voxel_resolution_(voxel_resolution) {
   if (kInjectionShader == nullptr && kMipmapShader == nullptr) {
     kInjectionShader.reset(new Shader(
         {{GL_COMPUTE_SHADER, "vxgi/light_injection.comp"}},
@@ -45,6 +48,7 @@ void LightInjection::Launch(const Texture& albedo, const Texture& normal,
   kInjectionShader->SetUniformSampler("uMetallicAndRoughness",
                                       metallic_and_roughness, 2);
   kInjectionShader->SetUniform<uint32_t>("uVoxelResolution", voxel_resolution_);
+  kInjectionShader->SetUniform<glm::vec3>("uWorldMinCorner", world_min_corner_);
   kInjectionShader->SetUniform<float>("uWorldSize", world_size_);
   glDispatchCompute((voxel_resolution_ + 7) / 8, (voxel_resolution_ + 7) / 8,
                     (voxel_resolution_ + 7) / 8);

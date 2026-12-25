@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#include <glm/glm.hpp>
+
 #include "texture.h"
 
 namespace vxgi {
@@ -20,11 +22,12 @@ struct VXGIConfig {
   float specular_offset = 0.5f;
   float specular_max_t = 2.0f;
   uint32_t voxel_resolution;
+  glm::vec3 world_min_corner;
   float world_size;
   Texture radiance_map;
 
-  explicit VXGIConfig(float world_size, uint32_t voxel_resolution,
-                      const Texture& radiance_map);
+  explicit VXGIConfig(glm::vec3 world_min_corner, float world_size,
+                      uint32_t voxel_resolution, const Texture& radiance_map);
 
   void ImGuiWindow();
 };
