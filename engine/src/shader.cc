@@ -1,6 +1,7 @@
 #include "shader.h"
 
 #include <fmt/core.h>
+#include <fmt/format.h>
 #include <glad/glad.h>
 
 #include <fstream>
@@ -18,7 +19,7 @@
 namespace fs = std::filesystem;
 
 std::unique_ptr<Shader> Shader::ScreenSpaceShader(
-    const fs::path &fs, const std::map<std::string, std::any> &defines) {
+    const fs::path& fs, const std::map<std::string, std::any>& defines) {
   return std::unique_ptr<Shader>(
       new Shader({{GL_VERTEX_SHADER, "screen_space_shader/default.vert"},
                   {GL_GEOMETRY_SHADER, "screen_space_shader/default.geom"},
@@ -29,8 +30,8 @@ std::unique_ptr<Shader> Shader::ScreenSpaceShader(
 std::vector<fs::path> Shader::include_directories = {};
 
 std::optional<std::string> Shader::ReadFileInIncludeDirectory(
-    const std::filesystem::path &path) {
-  for (const auto &include_dir : include_directories) {
+    const std::filesystem::path& path) {
+  for (const auto& include_dir : include_directories) {
     auto file_path = include_dir / path;
     if (fs::exists(file_path) && !fs::is_directory(file_path)) {
       return ReadFile(file_path, false);
@@ -39,15 +40,15 @@ std::optional<std::string> Shader::ReadFileInIncludeDirectory(
   return std::nullopt;
 }
 
-Shader::Shader(const fs::path &vs, const fs::path &fs,
-               const std::map<std::string, std::any> &defines)
+Shader::Shader(const fs::path& vs, const fs::path& fs,
+               const std::map<std::string, std::any>& defines)
     : Shader(
           std::vector<std::pair<uint32_t, fs::path>>{{GL_VERTEX_SHADER, vs},
                                                      {GL_FRAGMENT_SHADER, fs}},
           defines) {}
 
-Shader::Shader(const std::vector<std::pair<uint32_t, fs::path>> &pairs,
-               const std::map<std::string, std::any> &defines) {
+Shader::Shader(const std::vector<std::pair<uint32_t, fs::path>>& pairs,
+               const std::map<std::string, std::any>& defines) {
   std::vector<uint32_t> ids;
   for (int i = 0; i < pairs.size(); i++) {
     auto path = pairs[i].second;
@@ -60,8 +61,8 @@ Shader::Shader(const std::vector<std::pair<uint32_t, fs::path>> &pairs,
   id_ = Link(ids);
 }
 
-std::string Shader::InsertIncludes(const std::filesystem::path &path,
-                                   const std::string &source) {
+std::string Shader::InsertIncludes(const std::filesystem::path& path,
+                                   const std::string& source) {
   std::string regex_str = "(?:^|\n)\\s*#include\\s+\"(.+)\"\n";
   std::smatch sm;
 
@@ -88,8 +89,8 @@ std::string Shader::InsertIncludes(const std::filesystem::path &path,
 }
 
 std::string Shader::InsertDefines(
-    const fs::path &path, const std::string &source,
-    const std::map<std::string, std::any> &defines) {
+    const fs::path& path, const std::string& source,
+    const std::map<std::string, std::any>& defines) {
   std::stringstream ss;
   for (auto kv : defines) {
     std::string key = kv.first;
@@ -132,10 +133,10 @@ std::string Shader::InsertDefines(
   return new_source;
 }
 
-uint32_t Shader::Compile(uint32_t type, const fs::path &path,
-                         const std::string &source) {
+uint32_t Shader::Compile(uint32_t type, const fs::path& path,
+                         const std::string& source) {
   uint32_t shader_id = glCreateShader(type);
-  const char *temp = source.c_str();
+  const char* temp = source.c_str();
   glShaderSource(shader_id, 1, &temp, nullptr);
   glCompileShader(shader_id);
   int success;
@@ -143,14 +144,14 @@ uint32_t Shader::Compile(uint32_t type, const fs::path &path,
   if (success) return shader_id;
   int length;
   glGetShaderiv(shader_id, GL_INFO_LOG_LENGTH, &length);
-  char *log = new char[length];
+  char* log = new char[length];
   glGetShaderInfoLog(shader_id, length, nullptr, log);
   std::string log_str = log;
   delete[] log;
   throw ShaderCompileError(path, log_str);
 }
 
-uint32_t Shader::Link(const std::vector<uint32_t> &ids) {
+uint32_t Shader::Link(const std::vector<uint32_t>& ids) {
   uint32_t program_id = glCreateProgram();
 
   for (auto id : ids) glAttachShader(program_id, id);
@@ -162,7 +163,7 @@ uint32_t Shader::Link(const std::vector<uint32_t> &ids) {
   if (success) return program_id;
   int length;
   glGetProgramiv(program_id, GL_INFO_LOG_LENGTH, &length);
-  char *log = new char[length];
+  char* log = new char[length];
   glGetProgramInfoLog(program_id, length, nullptr, log);
   std::string log_str = log;
   delete[] log;
@@ -172,55 +173,55 @@ uint32_t Shader::Link(const std::vector<uint32_t> &ids) {
 void Shader::Use() const { glUseProgram(id_); }
 
 template <>
-void Shader::SetUniform<glm::vec2>(const std::string &identifier,
-                                   const glm::vec2 &value) const {
+void Shader::SetUniform<glm::vec2>(const std::string& identifier,
+                                   const glm::vec2& value) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   if (location < 0) throw ShaderSettingError(identifier, GetUniformVariables());
   glUniform2fv(location, 1, glm::value_ptr(value));
 }
 
 template <>
-void Shader::SetUniform<glm::vec3>(const std::string &identifier,
-                                   const glm::vec3 &value) const {
+void Shader::SetUniform<glm::vec3>(const std::string& identifier,
+                                   const glm::vec3& value) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   if (location < 0) throw ShaderSettingError(identifier, GetUniformVariables());
   glUniform3fv(location, 1, glm::value_ptr(value));
 }
 
 template <>
-void Shader::SetUniform<glm::vec4>(const std::string &identifier,
-                                   const glm::vec4 &value) const {
+void Shader::SetUniform<glm::vec4>(const std::string& identifier,
+                                   const glm::vec4& value) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   if (location < 0) throw ShaderSettingError(identifier, GetUniformVariables());
   glUniform4fv(location, 1, glm::value_ptr(value));
 }
 
 template <>
-void Shader::SetUniform<glm::mat4>(const std::string &identifier,
-                                   const glm::mat4 &value) const {
+void Shader::SetUniform<glm::mat4>(const std::string& identifier,
+                                   const glm::mat4& value) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   if (location < 0) throw ShaderSettingError(identifier, GetUniformVariables());
   glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value));
 }
 
 template <>
-void Shader::SetUniform<int32_t>(const std::string &identifier,
-                                 const int32_t &value) const {
+void Shader::SetUniform<int32_t>(const std::string& identifier,
+                                 const int32_t& value) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   if (location < 0) throw ShaderSettingError(identifier, GetUniformVariables());
   glUniform1i(location, value);
 }
 
 template <>
-void Shader::SetUniform<uint32_t>(const std::string &identifier,
-                                  const uint32_t &value) const {
+void Shader::SetUniform<uint32_t>(const std::string& identifier,
+                                  const uint32_t& value) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   if (location < 0) throw ShaderSettingError(identifier, GetUniformVariables());
   glUniform1ui(location, value);
 }
 
 template <>
-int32_t Shader::GetUniform(const std::string &identifier) const {
+int32_t Shader::GetUniform(const std::string& identifier) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   if (location < 0) throw ShaderSettingError(identifier, GetUniformVariables());
   int32_t value;
@@ -229,8 +230,8 @@ int32_t Shader::GetUniform(const std::string &identifier) const {
 }
 
 template <>
-void Shader::SetUniform<float>(const std::string &identifier,
-                               const float &value) const {
+void Shader::SetUniform<float>(const std::string& identifier,
+                               const float& value) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   if (location < 0) throw ShaderSettingError(identifier, GetUniformVariables());
   glUniform1f(location, value);
@@ -238,7 +239,7 @@ void Shader::SetUniform<float>(const std::string &identifier,
 
 template <>
 void Shader::SetUniform<std::vector<float>>(
-    const std::string &identifier, const std::vector<float> &value) const {
+    const std::string& identifier, const std::vector<float>& value) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   if (location < 0) throw ShaderSettingError(identifier, GetUniformVariables());
   if (value.size() == 0) return;
@@ -247,7 +248,7 @@ void Shader::SetUniform<std::vector<float>>(
 
 template <>
 void Shader::SetUniform<std::vector<glm::mat4>>(
-    const std::string &identifier, const std::vector<glm::mat4> &value) const {
+    const std::string& identifier, const std::vector<glm::mat4>& value) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   if (location < 0) throw ShaderSettingError(identifier, GetUniformVariables());
   if (value.size() == 0) return;
@@ -255,8 +256,8 @@ void Shader::SetUniform<std::vector<glm::mat4>>(
                      glm::value_ptr(value[0]));
 }
 
-void Shader::SetUniformSampler(const std::string &identifier,
-                               const Texture &texture, uint32_t unit) const {
+void Shader::SetUniformSampler(const std::string& identifier,
+                               const Texture& texture, uint32_t unit) const {
   glActiveTexture(GL_TEXTURE0 + unit);
   glBindTexture(GL_TEXTURE_2D, 0);
   glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
@@ -266,7 +267,7 @@ void Shader::SetUniformSampler(const std::string &identifier,
   SetUniform<int32_t>(identifier, unit);
 }
 
-bool Shader::UniformVariableExists(const std::string &identifier) const {
+bool Shader::UniformVariableExists(const std::string& identifier) const {
   auto location = glGetUniformLocation(id_, identifier.c_str());
   return location >= 0;
 }

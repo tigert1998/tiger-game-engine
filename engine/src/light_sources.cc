@@ -1,6 +1,7 @@
 #include "light_sources.h"
 
 #include <fmt/core.h>
+#include <fmt/format.h>
 #include <imgui.h>
 
 #include "cg_exception.h"
@@ -12,7 +13,7 @@ namespace fs = std::filesystem;
 AmbientLight::AmbientLight(glm::vec3 color) : color_(color) {}
 
 void AmbientLight::ImGuiWindow(uint32_t index,
-                               const std::function<void()> &erase_callback) {
+                               const std::function<void()>& erase_callback) {
   ImGui::Separator();
   ImGui::Text("Ambient Light #%d:", index);
   std::string suffix = fmt::format("##ambient_light_{}", index);
@@ -33,11 +34,11 @@ AmbientLight::AmbientLightGLSL AmbientLight::ambient_light_glsl() const {
 }
 
 DirectionalLight::DirectionalLight(glm::vec3 dir, glm::vec3 color,
-                                   Camera *camera)
+                                   Camera* camera)
     : dir_(dir), color_(color), camera_(camera) {}
 
 void DirectionalLight::ImGuiWindow(
-    uint32_t index, const std::function<void()> &erase_callback) {
+    uint32_t index, const std::function<void()>& erase_callback) {
   ImGui::Separator();
   ImGui::Text("Directional Light #%d:", index);
   std::string suffix = fmt::format("##directional_light_{}", index);
@@ -86,7 +87,7 @@ PointLight::PointLight(glm::vec3 pos, glm::vec3 color, glm::vec3 attenuation)
     : pos_(pos), color_(color), attenuation_(attenuation) {}
 
 void PointLight::ImGuiWindow(uint32_t index,
-                             const std::function<void()> &erase_callback) {
+                             const std::function<void()>& erase_callback) {
   ImGui::Separator();
   std::string suffix = fmt::format("##point_light_{}", index);
 
@@ -139,9 +140,9 @@ PointLight::PointLightGLSL PointLight::point_light_glsl() const {
   return ret;
 }
 
-ImageBasedLight::ImageBasedLight(const fs::path &path) { Load(path); }
+ImageBasedLight::ImageBasedLight(const fs::path& path) { Load(path); }
 
-void ImageBasedLight::Load(const fs::path &path) {
+void ImageBasedLight::Load(const fs::path& path) {
   equirectangular_map_.reset(new EquirectangularMap(path, 2048));
   equirectangular_map_->irradiance_map().MakeResident();
   equirectangular_map_->prefiltered_map().MakeResident();
@@ -149,7 +150,7 @@ void ImageBasedLight::Load(const fs::path &path) {
 }
 
 void ImageBasedLight::ImGuiWindow(uint32_t index,
-                                  const std::function<void()> &erase_callback) {
+                                  const std::function<void()>& erase_callback) {
   ImGui::Separator();
   std::string suffix = fmt::format("##image_based_light_{}", index);
 
@@ -259,26 +260,26 @@ void LightSources::AddImageBased(std::unique_ptr<ImageBasedLight> light) {
   ResizeImageBasedOGLBuffer();
 }
 
-AmbientLight *LightSources::GetAmbient(uint32_t index) const {
+AmbientLight* LightSources::GetAmbient(uint32_t index) const {
   return ambient_lights_[index].get();
 }
 
-DirectionalLight *LightSources::GetDirectional(uint32_t index) const {
+DirectionalLight* LightSources::GetDirectional(uint32_t index) const {
   return directional_lights_[index].get();
 }
 
-PointLight *LightSources::GetPoint(uint32_t index) const {
+PointLight* LightSources::GetPoint(uint32_t index) const {
   return point_lights_[index].get();
 }
 
-ImageBasedLight *LightSources::GetImageBased(uint32_t index) const {
+ImageBasedLight* LightSources::GetImageBased(uint32_t index) const {
   return image_based_lights_[index].get();
 }
 
-void LightSources::ImGuiWindow(Camera *camera) {
+void LightSources::ImGuiWindow(Camera* camera) {
   ImGui::Begin("Light Sources:");
 
-  const char *light_source_types[] = {"Ambient", "Directional", "Point",
+  const char* light_source_types[] = {"Ambient", "Directional", "Point",
                                       "Image Based"};
   std::string suffix = "##add_light_source";
   ImGui::ListBox(suffix.c_str(), &imgui_window_vars_.light_source_type,
@@ -336,10 +337,10 @@ void LightSources::ImGuiWindow(Camera *camera) {
   ImGui::End();
 }
 
-void LightSources::Set(Shader *shader) const {
+void LightSources::Set(Shader* shader) const {
   // ambient
   std::vector<AmbientLight::AmbientLightGLSL> ambient_light_glsl_vec;
-  for (const auto &light : ambient_lights_) {
+  for (const auto& light : ambient_lights_) {
     ambient_light_glsl_vec.push_back(light->ambient_light_glsl());
   }
   glNamedBufferSubData(
@@ -351,7 +352,7 @@ void LightSources::Set(Shader *shader) const {
   // directional
   std::vector<DirectionalLight::DirectionalLightGLSL>
       directional_light_glsl_vec;
-  for (const auto &light : directional_lights_) {
+  for (const auto& light : directional_lights_) {
     directional_light_glsl_vec.push_back(light->directional_light_glsl());
   }
   glNamedBufferSubData(
@@ -362,7 +363,7 @@ void LightSources::Set(Shader *shader) const {
 
   // point
   std::vector<PointLight::PointLightGLSL> point_light_glsl_vec;
-  for (const auto &light : point_lights_) {
+  for (const auto& light : point_lights_) {
     point_light_glsl_vec.push_back(light->point_light_glsl());
   }
   glNamedBufferSubData(
@@ -373,7 +374,7 @@ void LightSources::Set(Shader *shader) const {
 
   // image based
   std::vector<ImageBasedLight::ImageBasedLightGLSL> image_based_light_glsl_vec;
-  for (const auto &light : image_based_lights_) {
+  for (const auto& light : image_based_lights_) {
     image_based_light_glsl_vec.push_back(light->image_based_light_glsl());
   }
   glNamedBufferSubData(
@@ -387,7 +388,7 @@ void LightSources::Set(Shader *shader) const {
 }
 
 void LightSources::DrawDepthForShadow(
-    const std::function<void(int32_t, int32_t)> &render_pass) {
+    const std::function<void(int32_t, int32_t)>& render_pass) {
   glDisable(GL_CULL_FACE);
   for (int i = 0; i < directional_lights_.size(); i++) {
     if (directional_lights_[i]->shadow() == nullptr) continue;
