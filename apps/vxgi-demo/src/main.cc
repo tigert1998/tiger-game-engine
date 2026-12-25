@@ -87,7 +87,7 @@ void ImGuiInit() {
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL3_Init();
   ImGui::StyleColorsClassic();
-  auto font = io.Fonts->AddFontDefault();
+  io.Fonts->AddFontDefault();
   io.Fonts->Build();
 }
 
