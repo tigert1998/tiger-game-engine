@@ -3,11 +3,11 @@
 // clang-format on
 
 #include <GLFW/glfw3.h>
+#include <PxPhysicsAPI.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_opengl3.h>
 #include <fmt/core.h>
 #include <imgui.h>
-#include <physx/PxPhysicsAPI.h>
 
 #include <iostream>
 #include <memory>

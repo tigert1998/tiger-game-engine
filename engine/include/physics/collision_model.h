@@ -1,8 +1,8 @@
 #ifndef PHYSICS_COLLISION_MODEL_H_
 #define PHYSICS_COLLISION_MODEL_H_
 
+#include <PxPhysicsAPI.h>
 #include <assimp/scene.h>
-#include <physx/PxPhysicsAPI.h>
 
 #include <glm/glm.hpp>
 #include <string>
