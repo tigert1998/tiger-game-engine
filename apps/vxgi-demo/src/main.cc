@@ -110,8 +110,15 @@ std::optional<AABB> ModelBounds(Model& model) {
   return bounds;
 }
 
-void ReloadModel(const fs::path& path, uint32_t voxel_resolution) {
+void ReloadModel(const fs::path& path, uint32_t voxel_resolution,
+                 glm::vec3 camera_position, glm::vec3 camera_front,
+                 uint32_t width, uint32_t height) {
   constexpr float kVoxelWorldPadding = 1.05f;
+
+  if (controller_ptr != nullptr) {
+    width = controller_ptr->width();
+    height = controller_ptr->height();
+  }
 
   model_ptr.reset(new Model(path, true, true));
   multi_draw_indirect.reset(new MultiDrawIndirect());
@@ -146,9 +153,39 @@ void ReloadModel(const fs::path& path, uint32_t voxel_resolution) {
 
   revoxelization = true;
 
-  for (int i = 0; i < light_sources_ptr->SizeDirectional(); i++) {
-    auto shadow = light_sources_ptr->GetDirectional(i)->shadow();
-    if (shadow != nullptr) shadow->set_requires_update();
+  float farthest_corner_distance = 0;
+  for (const glm::vec3& corner : bounds->corners()) {
+    farthest_corner_distance =
+        glm::max(farthest_corner_distance, glm::distance(corner, glm::vec3(0)));
+  }
+  double z_far = glm::max(1.5f * farthest_corner_distance, 50.0f);
+  camera_ptr = make_unique<Camera>(
+      camera_position, static_cast<double>(width) / height,
+      -glm::pi<double>() / 2, 0, glm::radians(60.f), 0.1, z_far);
+  camera_ptr->set_front(camera_front);
+
+  const glm::vec3 shadow_margin = 0.1f * (bounds->max - bounds->min);
+  AABB global_cascade_aabb(bounds->min - shadow_margin,
+                           bounds->max + shadow_margin);
+  light_sources_ptr = make_unique<LightSources>();
+  light_sources_ptr->AddDirectional(make_unique<DirectionalLight>(
+      vec3(0, -1, -0.2), vec3(50), camera_ptr.get()));
+  light_sources_ptr->GetDirectional(0)->set_shadow(
+      std::unique_ptr<DirectionalShadow>(
+          new DirectionalShadow(vec3(0, -1, -0.2), 2048, 2048,
+                                global_cascade_aabb, camera_ptr.get())));
+
+  if (controller_ptr == nullptr) {
+    controller_ptr = make_unique<Controller>(
+        camera_ptr.get(),
+        [](uint32_t width, uint32_t height) {
+          deferred_shading_render_quad_ptr->Resize(width, height);
+          post_processes_ptr->Resize(width, height);
+          voxelization_visualization_ptr->Resize(width, height);
+        },
+        width, height, window);
+  } else {
+    controller_ptr->set_camera(camera_ptr.get());
   }
 }
 
@@ -165,7 +202,8 @@ void ImGuiWindow() {
   ImGui::InputInt("Voxelization Resolution", &resolution);
   if (ImGui::InputText("Model Path", buf, sizeof(buf),
                        ImGuiInputTextFlags_EnterReturnsTrue)) {
-    ReloadModel(buf, resolution);
+    ReloadModel(buf, resolution, camera_ptr->position(), camera_ptr->front(), 0,
+                0);
   }
   ImGui::ListBox("Default Shading", &default_shading_choice, choices,
                  IM_ARRAYSIZE(choices));
@@ -190,7 +228,7 @@ void ImGuiWindow() {
 }
 
 void Init(uint32_t width, uint32_t height, const std::string& model_path,
-          glm::vec3 camera_pos, glm::vec3 camera_front) {
+          glm::vec3 camera_position, glm::vec3 camera_front) {
   glfwInit();
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
@@ -217,33 +255,11 @@ void Init(uint32_t width, uint32_t height, const std::string& model_path,
   post_processes_ptr->Add(
       std::unique_ptr<SMAA>(new SMAA("third_party/smaa", width, height)));
 
-  camera_ptr = make_unique<Camera>(
-      camera_pos, static_cast<double>(width) / height, -glm::pi<double>() / 2,
-      0, glm::radians(60.f), 0.1, 100);
-  camera_ptr->set_front(camera_front);
-
-  light_sources_ptr = make_unique<LightSources>();
-  light_sources_ptr->AddDirectional(make_unique<DirectionalLight>(
-      vec3(0, -1, -0.2), vec3(50), camera_ptr.get()));
-  light_sources_ptr->GetDirectional(0)->set_shadow(
-      std::unique_ptr<DirectionalShadow>(new DirectionalShadow(
-          vec3(0, -1, -0.2), 2048, 2048, AABB(glm::vec3(-20), glm::vec3(20)),
-          camera_ptr.get())));
-
   equirectangular_map_ptr.reset(new EquirectangularMap(
       "resources/kloofendal_48d_partly_cloudy_puresky_4k.hdr", 2048));
 
-  ReloadModel(model_path, 256);
   voxelization_visualization_ptr.reset(new vxgi::Visualization(width, height));
-
-  controller_ptr = make_unique<Controller>(
-      camera_ptr.get(),
-      [](uint32_t width, uint32_t height) {
-        deferred_shading_render_quad_ptr->Resize(width, height);
-        post_processes_ptr->Resize(width, height);
-        voxelization_visualization_ptr->Resize(width, height);
-      },
-      width, height, window);
+  ReloadModel(model_path, 256, camera_position, camera_front, width, height);
 
   ImGuiInit();
 }

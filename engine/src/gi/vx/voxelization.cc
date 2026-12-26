@@ -52,6 +52,8 @@ void Voxelization::Set(Shader* shader) {
                   &zero);
   glClearTexImage(normal_texture_.id(), 0, GL_RED_INTEGER, GL_UNSIGNED_INT,
                   &zero);
+  glClearTexImage(metallic_and_roughness_texture_.id(), 0, GL_RED_INTEGER,
+                  GL_UNSIGNED_INT, &zero);
 
   glBindImageTexture(0, albedo_texture_.id(), 0, false, 0, GL_READ_WRITE,
                      GL_R32UI);
