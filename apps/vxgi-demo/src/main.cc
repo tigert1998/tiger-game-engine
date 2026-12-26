@@ -9,6 +9,7 @@
 #include <fmt/format.h>
 #include <imgui.h>
 
+#include <argparse/argparse.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <iostream>
 #include <memory>
@@ -188,7 +189,8 @@ void ImGuiWindow() {
   post_processes_ptr->Enable(2, enable_smaa);
 }
 
-void Init(uint32_t width, uint32_t height) {
+void Init(uint32_t width, uint32_t height, const std::string& model_path,
+          glm::vec3 camera_pos, glm::vec3 camera_front) {
   glfwInit();
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
@@ -213,12 +215,12 @@ void Init(uint32_t width, uint32_t height) {
   post_processes_ptr->Add(std::unique_ptr<tone_mapping::BilateralGrid>(
       new tone_mapping::BilateralGrid(width, height)));
   post_processes_ptr->Add(
-      std::unique_ptr<SMAA>(new SMAA("./third_party/smaa", width, height)));
+      std::unique_ptr<SMAA>(new SMAA("third_party/smaa", width, height)));
 
   camera_ptr = make_unique<Camera>(
-      vec3(5, 1, -1), static_cast<double>(width) / height,
-      -glm::pi<double>() / 2, 0, glm::radians(60.f), 0.1, 100);
-  camera_ptr->set_front(vec3(-1, 0, 0));
+      camera_pos, static_cast<double>(width) / height, -glm::pi<double>() / 2,
+      0, glm::radians(60.f), 0.1, 100);
+  camera_ptr->set_front(camera_front);
 
   light_sources_ptr = make_unique<LightSources>();
   light_sources_ptr->AddDirectional(make_unique<DirectionalLight>(
@@ -231,7 +233,7 @@ void Init(uint32_t width, uint32_t height) {
   equirectangular_map_ptr.reset(new EquirectangularMap(
       "resources/kloofendal_48d_partly_cloudy_puresky_4k.hdr", 2048));
 
-  ReloadModel("resources/Sponza/glTF/Sponza.gltf", 256);
+  ReloadModel(model_path, 256);
   voxelization_visualization_ptr.reset(new vxgi::Visualization(width, height));
 
   controller_ptr = make_unique<Controller>(
@@ -339,8 +341,27 @@ void RenderLoop() {
 }
 
 int main(int argc, char* argv[]) {
+  argparse::ArgumentParser program("VXGI Demo");
+  program.add_argument("--model-path")
+      .default_value("resources/Sponza/glTF/Sponza.gltf");
+  program.add_argument("--camera-pos")
+      .nargs(3)
+      .scan<'g', float>()
+      .default_value(std::vector<float>{5, 1, -1});
+  program.add_argument("--camera-front")
+      .nargs(3)
+      .scan<'g', float>()
+      .default_value(std::vector<float>{-1, 0, 0});
+
   try {
-    Init(1920, 1080);
+    program.parse_args(argc, argv);
+
+    auto camera_pos = program.get<std::vector<float>>("--camera-pos");
+    auto camera_front = program.get<std::vector<float>>("--camera-front");
+
+    Init(1920, 1080, program.get<std::string>("--model-path"),
+         glm::vec3(camera_pos[0], camera_pos[1], camera_pos[2]),
+         glm::vec3(camera_front[0], camera_front[1], camera_front[2]));
     RenderLoop();
   } catch (const std::exception& e) {
     fmt::print(stderr, "[error] {}\n", e.what());
