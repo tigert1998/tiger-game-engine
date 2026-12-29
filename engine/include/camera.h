@@ -68,8 +68,10 @@ class Camera {
   void set_center(glm::vec3 new_center);
   Frustum frustum() const;
   std::vector<glm::vec3> frustum_corners(double z_near, double z_far) const;
-  double z_near() const { return near_; }
-  double z_far() const { return far_; }
+  inline double z_near() const { return near_; }
+  inline double z_far() const { return far_; }
+  inline void set_z_near(double z_near) { near_ = z_near; }
+  inline void set_z_far(double z_far) { far_ = z_far; }
   void ImGuiWindow();
 
  private:

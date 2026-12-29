@@ -1,5 +1,4 @@
 cmake_minimum_required(VERSION 3.10)
-project(third-party)
 
 option(USE_SYSTEM_ASSIMP "Use system assimp" OFF)
 
@@ -25,7 +24,9 @@ if(USE_SYSTEM_ASSIMP)
 else()
     set(ASSIMP_BUILD_ZLIB ON)
     add_subdirectory(assimp)
-    target_compile_options(assimp PRIVATE "$<$<C_COMPILER_ID:MSVC>:/WX->")
+    if(MSVC)
+        target_compile_options(assimp PRIVATE "/WX-")
+    endif()
 endif()
 
 # gli
@@ -56,23 +57,31 @@ target_link_libraries(imgui glfw)
 target_include_directories(imgui PUBLIC "${imgui_dir}")
 
 # PhysX 5
-add_library(physx5 INTERFACE)
-target_include_directories(physx5 INTERFACE "${PHYSX5}/physx/include")
-string(TOLOWER "${CMAKE_BUILD_TYPE}" build_type)
-target_link_directories(physx5 INTERFACE "${PHYSX5}/physx/bin/${PHYSX5_PLATFORM}/${build_type}")
-target_link_libraries(
-    physx5 INTERFACE
-    PhysXExtensions_static_64
-    PhysX_64
-    PhysXPvdSDK_static_64
-    PhysXCommon_64
-    PhysXFoundation_64
-    PhysXCooking_64
-    PhysXCharacterKinematic_static_64
-)
+if(PHYSX5)
+    add_library(physx5 INTERFACE)
+    target_include_directories(physx5 INTERFACE "${PHYSX5}/physx/include")
+    string(TOLOWER "${CMAKE_BUILD_TYPE}" build_type)
+    target_link_directories(physx5 INTERFACE "${PHYSX5}/physx/bin/${PHYSX5_PLATFORM}/${build_type}")
+    target_link_libraries(
+        physx5 INTERFACE
+        PhysXExtensions_static_64
+        PhysX_64
+        PhysXPvdSDK_static_64
+        PhysXCommon_64
+        PhysXFoundation_64
+        PhysXCooking_64
+        PhysXCharacterKinematic_static_64
+    )
+    message("PhysX 5 is enabled")
+else()
+    message("PhysX 5 is not enabled")
+endif()
 
 # Mesh Optimizer
 add_subdirectory(meshoptimizer)
 
 # fmt
 add_subdirectory(fmt)
+
+# argparse
+add_subdirectory(argparse)

@@ -10,22 +10,23 @@
 
 class SightseeingController {
  protected:
-  Camera *camera_;
+  Camera* camera_;
   uint32_t width_, height_;
-  GLFWwindow *window_;
+  GLFWwindow* window_;
   bool rotating_camera_mode_;
 
-  void MouseButtonCallback(GLFWwindow *window, int button, int action, int);
-  void CursorPosCallback(GLFWwindow *window, double x, double y);
-  void ScrollCallback(GLFWwindow *window, double xoffset, double yoffset);
-  void KeyCallback(GLFWwindow *window, int key, int, int action, int);
-  void FramebufferSizeCallback(GLFWwindow *window, int width, int height);
+  void MouseButtonCallback(GLFWwindow* window, int button, int action, int);
+  void CursorPosCallback(GLFWwindow* window, double x, double y);
+  void ScrollCallback(GLFWwindow* window, double xoffset, double yoffset);
+  void KeyCallback(GLFWwindow* window, int key, int, int action, int);
+  void FramebufferSizeCallback(GLFWwindow* window, int width, int height);
 
  public:
-  SightseeingController(Camera *camera, uint32_t width, uint32_t height,
-                        GLFWwindow *window);
+  SightseeingController(Camera* camera, uint32_t width, uint32_t height,
+                        GLFWwindow* window);
   inline uint32_t width() { return width_; }
   inline uint32_t height() { return height_; }
+  inline void set_camera(Camera* camera) { camera_ = camera; }
 };
 
 #endif
